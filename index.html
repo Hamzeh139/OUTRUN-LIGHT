@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outrun Light</title>
+<meta name="claude:search" content="Outrun Light is a free-roaming 3D running game in the browser. You walk a character anywhere and hold a button to accelerate for as long as you like, past the speed of sound and of light. Run on Kinetic Island, the Moon, Mars, or the whole real Earth at its true size, past 24 landmarks such as the Eiffel Tower and the pyramids. Every barrier, from sound to light, sends shock fronts over the land. Smash a falling star out of the sky. Near light speed time dilation splits your clock from the world's, and the Earth ages around you: ruins, drained seas, a giant red Sun and the last star going out. Beyond light the clock runs backwards: famous places vanish before they were built, the ice age returns with mammoths, the continents drift together, and the last dinosaurs chase you. Set up two time doors and walk out before you walked in. After Mars waits a black hole with truly bent light, slow time at its edge and your own back on the light ring. Find light shards, race through gates and unlock looks. It looks like a bold sports poster. An open-world super-speed sandbox.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game" class="menu">
+  <canvas id="view" tabindex="0" aria-label="Outrun Light game view"></canvas>
+
+  <div id="hud" aria-hidden="true">
+    <div id="names" hidden></div>
+    <div id="where"><canvas id="map" width="224" height="224"></canvas><div class="plate"><strong id="placeName">Starting Meadow</strong><span id="dist">0 m</span><span id="best"></span></div></div>
+    <div id="gems"><i></i><span id="chip">0 / 40</span></div>
+    <div id="clocks"><small id="clkT">Time factor</small><strong id="clkF"></strong><p><span>You</span><b id="clkYou"></b></p><p><span>World</span><b id="clkWorld"></b></p><em id="clkLag"></em><em id="clkDoor"></em></div>
+    <div id="race"><strong id="raceTime">0.00 s</strong><span id="raceName"></span><span id="raceGate"></span></div>
+    <div id="arrow"><svg viewBox="0 0 40 40"><path d="M20 3 35 31 20 24 5 31z"/></svg></div>
+    <div id="leave"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle id="leaveRing" cx="50" cy="50" r="42"/></svg><span id="leaveText">Let go to stay</span></div>
+    <div id="dest"><strong id="destName"></strong><span id="destFar"></span><em id="destCue"></em></div>
+    <div id="star"><strong>Falling star</strong><span id="starDo"></span><i><b id="starBar"></b></i></div>
+    <div id="gateTag"></div>
+    <div id="toast"><small id="toastA"></small><strong id="toastB"></strong><span id="toastC"></span></div>
+    <div id="next"><small>Next to beat</small><strong id="nextName">Cyclist</strong><span id="nextSpeed"></span></div>
+    <div id="speedo"><div class="slab"><div id="digits"></div><div id="units"><span id="unit">km/h</span></div></div></div>
+    <div id="stageName"></div>
+    <div id="grand"></div>
+    <div id="card"><small>Now faster than</small><strong id="cardName"></strong><span id="cardSpeed"></span></div>
+    <div id="hint"><kbd id="hintKey"></kbd><span id="hintText"></span></div>
+    <div id="stick"><i id="knob"></i></div>
+  </div>
+
+  <div id="pads">
+    <button id="focusBtn" type="button">Focus</button>
+    <button id="jumpBtn" type="button">Jump</button>
+    <button id="doorBtn" type="button" hidden>Place door</button>
+    <button id="goBtn" type="button">Accelerate</button>
+  </div>
+  <div id="buttons">
+    <button id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button id="muteBtn" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="on" d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m15 9 6 6M21 9l-6 6"/></svg></button>
+  </div>
+
+  <section id="start" class="screen">
+    <h1><span>Outrun</span><br><span class="lit">Light</span></h1>
+    <p class="lead">Walk anywhere. Hold to accelerate. There is no top speed.</p>
+    <p class="go" id="goText">Press any key to start</p>
+    <ul class="keys" id="keys">
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</li><li><kbd>Shift</kbd> hold to accelerate</li><li><kbd>Space</kbd> jump, twice in the air</li><li><kbd>Q</kbd> slow time</li><li><kbd>C</kbd> slam</li><li><kbd>Mouse</kbd> look around</li>
+    </ul>
+    <p class="keys touch">Left thumb to move, right thumb to look. Hold the red button to accelerate.</p>
+  </section>
+
+  <section id="paused" class="screen" hidden>
+    <div class="head"><h2>Paused</h2><button class="main" id="resumeBtn" type="button">Keep running</button></div>
+    <div id="tabs"></div>
+    <div id="panel"></div>
+  </section>
+
+  <div id="wipe"></div>
+  <div id="gate"></div>
+  <div id="problem" hidden><p id="problemText"></p></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/notebook.js"></script>
+<script src="js/world.js"></script>
+<script src="js/runner.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/worlds.js"></script>
+<script src="js/land.js"></script>
+<script src="js/wonders.js"></script>
+<script src="js/past.js"></script>
+<script src="js/globe.js"></script>
+<script src="js/star.js"></script>
+<script src="js/ages.js"></script>
+<script src="js/marks.js"></script>
+<script src="js/beasts.js"></script>
+<script src="js/doors.js"></script>
+<script src="js/well.js"></script>
+<script src="js/epic.js"></script>
+<script src="js/play.js"></script>
+<script src="js/roam.js"></script>
+</body>
+</html>

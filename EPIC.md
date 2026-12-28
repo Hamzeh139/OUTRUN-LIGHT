@@ -1,0 +1,136 @@
+# Outrun Light: the epic update
+
+**The aim in one line:** the player's speed should feel like the biggest thing that has ever happened to the world they are running on.
+
+**What is missing today.** The game is fast, but its big moments are small. The sound barrier is a few rings, a flash and a shake, over in about a
+second. Orbit, escape speed and 10% of light barely get a moment at all. Nothing builds up beforehand and nothing is left behind afterwards. Near light speed the
+clock races through billions of years while the Earth stays exactly as it is.
+
+**What makes something epic here:**
+1. **Build-up, hit, aftermath.** Tension you can feel coming, one huge moment, then a world that is visibly changed by it.
+2. **Contrast.** Silence before the loudest sound. Stillness before the fastest movement. If everything is loud, nothing is.
+3. **Scale.** Show how big things are: tiny runner, enormous sky. Things that travel to the horizon, not things that pop beside the runner.
+4. **The world reacts.** Grass, trees, water, clouds, birds, people, buildings and the sky answer to what the runner does.
+5. **Rarity.** The biggest moments are earned and do not repeat every few seconds.
+
+---
+
+## Rules that never change
+
+- You can go anywhere, you control your speed, nothing is forced on you, and there is no game over.
+- **Breaking light is always possible and free for everyone:** reach 99.99% of light and hold jump. Never behind shards, unlocks or events.
+- The player keeps control during every big moment. The camera may move for effect, but steering and braking always work, and the way ahead stays readable.
+- Never more than 3 flashes a second. "Reduce effects" gives a calm version of everything new: no shake, no flashes, no sudden camera moves.
+- Physics is labelled Real, Theory or Wild, as in PLAN-V3.md. Never present a guess as a fact.
+- 60 fps on a normal laptop, and still light on phones.
+
+---
+
+## The work, in order
+
+Finish each stage, test it and leave the game fully playable before starting the next. If something has to go, drop the last stages and do the first ones properly.
+
+### Stage 1. Barriers become events, with music to match
+
+Sound, orbit, escape speed, 10% of light, and light itself. Each one gets its own look, its own sound and its own 3 to 8 second arc.
+
+- **Build-up:** starts early enough to feel, and gives way at once if the player slows down. Air piles up and glows in front, the camera draws in, the music strips back and
+  a riser climbs.
+- **Hit:** near silence for an instant, then everything. A shock front that really travels out over the land to the horizon and bends what it passes: grass flattens, trees whip, birds
+  scatter, dust lifts, water is thrown up, clouds open in a ring.
+- **Aftermath:** a trace that stays for a while, such as a hole in the clouds, a scar of light along the path, settling dust or a glowing sky.
+- **Breaking light is the peak.** Keep the way it is triggered and the glass-breaking idea, and make everything around it far greater. It should be the
+  moment people show their friends.
+- **Music and sound:** big drums, low brass, strings and choir that grow with speed, reach their height at each barrier and drop hard on the hit. Hits need real
+  weight in the low end without clipping. All of it is generated in code, as now.
+- **Camera:** short moves that show scale, such as falling low behind the runner, or pulling far back and up to show the shock front crossing the land. An Options switch,
+  "Cinematic camera", turns these moves off.
+- **Hero landing:** coming down from a great height or slamming at high speed cracks the ground, leaves a crater that stays for a while and throws a wave outward, scaled to
+  the real fall and speed.
+
+### Stage 2. The falling star
+
+An asteroid comes for Kinetic Island, and the player can run up into the sky and smash it.
+
+- It starts as a new star that is visible by day and grows. Light and shadows shift, birds leave, the music turns. It is a mountain on fire by the time it is close.
+- To break it: build up speed, launch off something high, and hit it. The game helps generously with aim once the player is in the air. The needed speed is clearly
+  shown and comfortable for a new player to reach.
+- The approach goes into slow motion, then the impact: a freeze, cracks of light racing through the rock, and a burst that fills the sky. Burning pieces
+  streak to the horizon for a good while and the sky keeps an aurora.
+- **It can be ignored.** If nobody comes, it breaks up high above in a beautiful, harmless meteor shower. No failure, no punishment, no nagging.
+- It turns up now and then, not constantly, and can also be called from the menu.
+- Reward: a feat and a new look.
+
+### Stage 3. The ages pass
+
+On the real Earth, close to light speed, the world's clock already runs away. Now the planet changes with it, as one continuous time-lapse around the runner.
+
+| World's clock | What you see | Label |
+|---|---|---|
+| About 200 years on | Taller cities, traffic lights in the sky | Wild guess |
+| About 10,000 years on | Cities crumble and forest covers them | Wild guess |
+| About 1 billion years on (estimates run from 1 to 3) | The oceans sink away and the true sea floor appears. The land bakes | Real science, uncertain date |
+| About 5 to 7.5 billion years on | The Sun swells until it fills the sky, red, over glowing ground. Whether it swallows the Earth is uncertain; here the Earth survives | Real science, uncertain date |
+| Around 100 trillion years on | The last stars go out, one by one, until the only light left is the runner | Theory |
+
+- The time factor doubles every 1.2 seconds, so the clock passes 10,000 years at about 47 seconds of holding from half of light speed, 1 billion at about 67 and 5 billion at about 69. Changes should therefore
+  flow into each other and still be readable. Tune what is shown so each age gets its moment, but never show a false date.
+- **Slow down and you stay in that age.** You can run through it at any speed, down into an ocean trench or under the red Sun.
+- **Let there be light.** At the end of everything, in total darkness and near silence, breaking light sets off a new beginning: light bursts out of the runner, stars rush out, and the world
+  is born again as today. **(Wild)** This is the greatest moment in the whole game. Anywhere else, breaking light works as it always does.
+- There is also always a plain way back to today in the Travel menu. Nobody can get stuck in a dead world.
+- Kinetic Island, the Moon and Mars stay in the present.
+- Not part of this: going into the past, time doors and paradoxes. They come later, as planned in PLAN-V3.md.
+
+### Stage 4. You leave a mark
+
+- Crossing water at speed throws up walls of water on both sides that hang and fall, growing with speed.
+- At the highest speeds on the real Earth, the runner's trail stays as a ribbon of light around the planet. Run round and round and it becomes a ring you can see curving over the horizon.
+- On the night side, lights ripple outwards where the runner passes.
+
+### Stage 5. The opening
+
+The start screen and first ten seconds should promise all of this: a grand first view, a title that arrives with weight, and the music's opening. One key still starts the game at once.
+
+---
+
+## Done means
+
+- [ ] Every barrier has a build-up, a hit and an aftermath that can be told apart from the others with the sound off, and by ear alone.
+- [x] Breaking light works exactly as before: 99.99%, hold jump, free, on every world.
+- [x] The falling star can be smashed by a test player using normal controls, can be ignored safely, and comes back later.
+- [x] Every age appears at the right date, can be stopped in and explored, and today is always one step away.
+- [x] Breaking light at the end of everything brings back today.
+- [x] Old saved progress still loads, and every existing test passes without being changed.
+- [x] New tests cover the falling star, the ages and the way back to today.
+- [x] "Reduce effects" and "Cinematic camera" work on everything new. Never more than 3 flashes a second.
+- [x] 60 fps on a normal laptop during every set piece, and playable on a simulated slow phone.
+
+---
+
+## Progress
+
+*(The builder keeps this up to date after every stage, so the work can be picked up again if it is interrupted.)*
+
+**All five stages are finished and tested.** One box above is still open: the barriers look different from each other, and their sounds measure differently, but nobody has listened to them yet.
+
+- New file `js/epic.js` holds the big moments: barriers (build, hush, hit), fronts, craters, short camera moves, the light barrier's cracks. `OL.debug.epic` reaches it.
+- The fronts live in shared shader code (`K.wave`, `WAVE_V`, `WAVE_F` in `js/world.js`). Every world material uses it, so new geometry should too (`K.mat(..., true)` does it for you).
+- `land.mood` recolours the whole world for a while: sky, horizon, sun, shade, stars. `epic.feel()` sets it.
+- **Do not write shader branches that depend only on a uniform that changes during play.** This laptop's AMD driver rebuilds the shader for 0.1 s each time one flips. Mix in something per point, as `+abs(p.x)*1e-9` does everywhere now.
+- 10% of light has **no rainbow ring**: `test/roam.test.js` says the owner does not want one. Stars burst into blue and red streaks instead.
+- Sound: `barrier` and `soundBarrier` events with phase `hush` or `hit`; `build` and `charge` in `audio.update`; `impact` for hard landings.
+- Tests: `test/epic.test.js`. Run the browser tests one file at a time on a busy machine, or they can run out of time.
+
+**Stage 2:** `js/star.js`, reached as `epic.star`. Phases: far, near, fly, freeze, burst, shower. `epic.star.call(true)` brings one down now (first row of the menu, in the Feats tab). While you fly up, `me.star` is set and `epic.star.fly` owns the runner's place, as a journey between worlds does. New feat `star`, new look `meteor`.
+
+**Stage 3:** `js/ages.js`, reached as `epic.ages`. It works out what the planet is like from the years the world is ahead (as a power of ten, `log`) and writes it into `globe.age` (sea level, towns, ruins, trees, ground), `land.age` (sky, light, the Sun, dead stars) and the shaders.
+- The sea always stays at height 0 for the runner. When it sinks, the land rises instead (`globe.age.sea` is the real level), so all the water rules still work.
+- Time runs slower in five short stretches so each age can be seen (`SLOW`). Both clocks slow together, so every date on screen is true.
+- Breaking light when `epic.ages.ready()` runs `begin()` instead of going beyond light. New feat and look `dawn`. "Back to today" is the first row of the Travel tab.
+
+**Stage 4:** `js/marks.js`, reached as `epic.marks`. The water walls follow a small texture of recent places, so they cost almost nothing. The ribbon round the planet is stored in the Earth's own directions and stays 4 minutes. Night ripples are one shared uniform, `uRip`.
+
+**Stage 5:** the opening lives in `opening()` and `begin()` in `js/roam.js`, the title's landing in `css/style.css`, and the overture in the `start` event of `js/audio.js`. `OL.debug.intro` holds its clock.
+
+**Measured on 28 December** on this laptop (AMD graphics, 1280x720): 60 fps through every barrier, the falling star, every age and the new beginning, with no frame over 40 ms. The same at phone size with the processor slowed 4 times. The graphics chip itself could not be slowed, so a weak phone still needs a real try.

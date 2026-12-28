@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outrun Light</title>
+<meta name="claude:search" content="Outrun Light is a 3D endless runner in the browser. You start at a jog of 10 km/h and never stop accelerating, past a cheetah, the sound barrier and a space station until you break the speed of light. Change lanes, jump and slide to dodge obstacles, and fill the overdrive meter to smash through them. It looks like a bold sports poster, with a runner in a long red scarf crossing seven worlds from a sunny park to a pale warp tunnel.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game" class="menu">
+  <canvas id="view" tabindex="0" aria-label="Outrun Light game view"></canvas>
+
+  <div id="hud" aria-hidden="true">
+    <div class="tl">
+      <div id="hearts">
+        <svg viewBox="0 0 32 30"><path class="full" d="M16 28 3 15C-2 8 4 1 10 2c3 .4 5 2 6 5 1-3 3-4.6 6-5 6-1 12 6 7 13z"/><path class="crack" d="M17 6 12.5 13l6 3.5L14 24"/></svg>
+        <svg viewBox="0 0 32 30"><path class="full" d="M16 28 3 15C-2 8 4 1 10 2c3 .4 5 2 6 5 1-3 3-4.6 6-5 6-1 12 6 7 13z"/><path class="crack" d="M17 6 12.5 13l6 3.5L14 24"/></svg>
+        <svg viewBox="0 0 32 30"><path class="full" d="M16 28 3 15C-2 8 4 1 10 2c3 .4 5 2 6 5 1-3 3-4.6 6-5 6-1 12 6 7 13z"/><path class="crack" d="M17 6 12.5 13l6 3.5L14 24"/></svg>
+      </div>
+      <div id="meter"><div class="bar"><i id="fill"></i><b id="ripple"></b></div><span id="meterText">Overdrive</span></div>
+    </div>
+    <div class="tr">
+      <div class="nums"><span id="dist">0 m</span><span id="best"></span></div>
+    </div>
+    <div id="ladder"><div class="rail"><i id="rung"></i></div><div class="next"><small>Next</small><strong id="nextName">Cyclist</strong><span id="nextSpeed"></span><em id="nextIn"></em></div></div>
+    <div id="speedo"><div class="slab"><div id="digits"></div><div id="units"><span id="unit">km/h</span></div></div></div>
+    <div id="stageName"></div>
+    <div id="card"><small>You overtook</small><strong id="cardName"></strong><span id="cardSpeed"></span></div>
+    <div id="hint"><kbd id="hintKey"></kbd><span id="hintText"></span></div>
+    <div id="streak"></div>
+  </div>
+
+  <div id="buttons">
+    <button id="overBtn" type="button">Overdrive</button>
+    <button id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button id="muteBtn" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="on" d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m15 9 6 6M21 9l-6 6"/></svg></button>
+  </div>
+
+  <section id="start" class="screen">
+    <h1>Outrun<br>Light</h1>
+    <p class="lead">You start at a jog. You never stop accelerating.</p>
+    <p class="go" id="goText">Press any key or tap to run</p>
+    <ul class="keys" id="keys">
+      <li><kbd>←</kbd><kbd>→</kbd> change lane</li><li><kbd>↑</kbd> jump</li><li><kbd>↓</kbd> slide</li><li><kbd>Shift</kbd> overdrive</li>
+    </ul>
+    <p class="keys touch">Swipe to change lane, jump and slide. Double tap for overdrive.</p>
+  </section>
+
+  <section id="paused" class="screen" hidden>
+    <h2>Paused</h2>
+    <button class="main" id="resumeBtn" type="button">Keep running</button>
+    <button class="plain" id="againBtn" type="button">Start over</button>
+    <button class="plain switch" id="reduceBtn" type="button" role="switch" aria-checked="false"><i></i>Reduce effects</button>
+  </section>
+
+  <section id="end" class="screen" hidden>
+    <p class="cap" id="endCap">Top speed</p>
+    <h2 id="endSpeed"></h2>
+    <dl>
+      <div><dt>Last overtaken</dt><dd id="endLast"></dd></div>
+      <div><dt>Next in line</dt><dd id="endNext"></dd></div>
+      <div><dt>Time</dt><dd id="endTime"></dd></div>
+      <div><dt>Distance</dt><dd id="endDist"></dd></div>
+      <div><dt>Best</dt><dd id="endBest"></dd></div>
+    </dl>
+    <button class="main" id="runBtn" type="button">Run again</button>
+    <p class="go small" id="endHint">or press Space</p>
+  </section>
+
+  <div id="wipe"></div>
+  <div id="problem" hidden><p id="problemText"></p></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/world.js"></script>
+<script src="js/runner.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
