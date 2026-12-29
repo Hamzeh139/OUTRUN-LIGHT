@@ -39,6 +39,8 @@
   /** Give a material the uniforms every front needs. */
   function waveOn(u) { for (var k in wave) u[k] = wave[k]; return u; }
 
+  /** Let the Sun's shadows (js/shade.js) fall on one of three.js's own materials. */
+  function K_sun(sh, fn) { var K = OL.kit; if (!K.SUN) return; K.sunOn(sh.uniforms); sh.fragmentShader = K.SUN + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ' + fn + '((vec4(-vViewPosition, 0.) * viewMatrix).xyz + cameraPosition, normalize((vec4(normal, 0.) * viewMatrix).xyz));'); }
   function mat(params, basic, glow, world) {
     params.vertexColors = params.vertexColors !== false;
     var m = basic ? new T.MeshBasicMaterial(params) : new T.MeshLambertMaterial(params);
@@ -48,10 +50,11 @@
       sh.vertexShader = BEND + (world ? REL + WAVE_V + 'varying vec3 vRel;\n' : '') + sh.vertexShader.replace('#include <project_vertex>',
         T.ShaderChunk.project_vertex.replace('gl_Position =', 'mvPosition = olBend(mvPosition);\n' + (world ? 'vRel = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz; if(uWo.x>.5+abs(vRel.x)*1e-9){ vec3 wB=modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\nwB=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz;\n#endif\nvec3 wP=vRel+cameraPosition; vRel=olWave(wP,wB,max(0.,wP.y-wB.y))-cameraPosition; }\n mvPosition = viewMatrix * vec4(olSeen(vRel, vec3(0.0)), 0.0) + vec4(0.0, 0.0, 0.0, 1.0);\n' : '') + 'gl_Position ='));
       if (world) sh.fragmentShader = HUE + WAVE_F + 'varying vec3 vRel;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = olHue(olFront(gl_FragColor.rgb, vRel + cameraPosition), vRel);');
+      if (world && !basic) K_sun(sh, 'olSun');
       if (glow) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
         'totalEmissiveRadiance += diffuseColor.rgb * ' + glow.toFixed(2) + ';');
     };
-    m.customProgramCacheKey = function () { return 'ol' + (glow || 0) + (world ? 'w' : ''); };
+    m.customProgramCacheKey = function () { return 'ol' + (glow || 0) + (world ? 'w' : ''); }; m.userData.casts = !!world && !params.transparent;
     return m;
   }
 
@@ -95,7 +98,7 @@
   function ball(r, d) { return new T.IcosahedronGeometry(r, d === undefined ? 1 : d); }
   function cone(r, h, n) { return new T.ConeGeometry(r, h, n || 7); }
 
-  OL.kit = { mat: mat, part: part, merge: merge, box: box, cyl: cyl, ball: ball, cone: cone, bend: bend, BEND: BEND, INK: INK, rel: rel, REL: REL, HUE: HUE, wave: wave, waveOn: waveOn, WAVE_V: WAVE_V, WAVE_F: WAVE_F };
+  OL.kit = { mat: mat, part: part, merge: merge, box: box, cyl: cyl, ball: ball, cone: cone, bend: bend, BEND: BEND, INK: INK, rel: rel, REL: REL, HUE: HUE, wave: wave, waveOn: waveOn, WAVE_V: WAVE_V, WAVE_F: WAVE_F, sunFall: K_sun };
 
   function canvas(w, h, draw) {
     var c = document.createElement('canvas'); c.width = w; c.height = h;

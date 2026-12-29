@@ -145,3 +145,21 @@ The game used to be a set of worlds with a cut between them. Now it is one run, 
 - **Light.** `fx._glow` in `js/fx.js` adds bloom, sun rays, a lens streak and a film curve in one extra pass chain. It is off at the lowest detail level. Reduced effects drops the rays, lens and grain. `js/lush.js` holds the grass and the drifting motes of each place.
 - **Sound.** New events: `widen`, `voyage`, `mote`, `saga`. Big hits now roll away as thunder. There is no wind between worlds. The one ahead always has the same four notes (`CALL`).
 - Tests: `test/journey.test.js`.
+
+## Light and surfaces
+
+- **Shadows.** `js/shade.js` (`OL.debug.shade`) draws two maps from the Sun: a small sharp one for what moves, every frame, and a wide one for what stands still, only when you have moved. Solid things made with `K.mat({}, false, 0, true)` cast one by themselves; set `mesh.userData.moves = 1` if they move. Shadows fade out at high speed, on the way between worlds and beyond light, and then cost nothing.
+- **Surfaces.** `K.SURF` and `K.FACE` in the same file hold the shader code for streets, lamplight, bare ground, water and buildings, shared by the island and the real Earth. Detail always fades by the size of a pixel (`px`) or the distance, and draws in closer at speed (`uRush`).
+- **The ground is drawn from the runner outwards** (`outwards` in `js/land.js`), so near hills hide far ones. That pays for most of the rest.
+- Tests: `test/shade.test.js`. It also fails if any shader does not build.
+
+## Weather, and a world that notices you
+
+- **Storms.** `js/storm.js` (`OL.debug.storm`). One comes by itself every few minutes (Options, Weather), or from the menu under Feats. Its state lives in `land.storm`: `on` how strong, `rain`, `gale`, `dust`, `wet` how much water lies on the ground, `flash` and `dir` the light of the last bolt. The storm changes the light before the mood of a barrier does, so barriers always win.
+- **Drops belong to the world.** They move by the game's own seconds and by how far you ran, so slow motion hangs them in the air and speed lays them flat.
+- **Thunder is a ring** that grows at the speed of sound from where the bolt struck, and is heard when it reaches you. Never two bolts within a second and a bit, two flashes each, and with reduced effects only a dim glow.
+- **Reactions.** `js/react.js` (`OL.debug.react`): windows that burst in a ring and heal after half a minute, trees that lean after you and lose leaves, walls and posts that rush by the ear, and a bang for the first step of a sprint.
+- **The sky** is painted last, only where nothing stands in front of it. Clouds are lit by comparing their thickness here and a step nearer the Sun.
+- **Wet streets** mirror a town that is worked out, not looked up: the reflected ray is followed to the row of houses across the road (`olCity` in `js/shade.js`).
+- New sounds: `storm`, `zap`, `thunder`, `charged`, `shatter`, `alarm`, `whoosh`, `ignite`, and a loop for the rain.
+- Tests: `test/storm.test.js`.

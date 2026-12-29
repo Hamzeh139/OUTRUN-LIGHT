@@ -5,7 +5,7 @@
  *   1. Music data      chords, tunes, and what each stage plays (plain data, easy to retune)
  *   2. Sample bank     drums, notes, impacts, footsteps, ambience. Plain arithmetic, done a few milliseconds at a time
  *   3. Band            the sequencer and music mixer. Adds finished notes together in plain JavaScript, a block at a time
- *   4. Engine          the WebAudio graph: mixer output, wind, water, ambience, effects, limiter. Takes any BaseAudioContext,
+ *   4. Engine          the WebAudio graph: mixer output, wind, water, weather, ambience, effects, limiter. Takes any BaseAudioContext,
  *                      so the same sound can be rendered offline for tests
  *   5. Public API      OL.audio, which owns the real AudioContext and never throws
  *
@@ -596,6 +596,54 @@
       return finish(both, 0.95);
     };
 
+    // --- weather, and what the world says when you pass ---------------------------------------------
+    B.at_rain = place(function (o, c) { // a wide hiss, water running somewhere, and thousands of separate drops
+      noise(o, 'bp', 0.5, fixed(2600), function (t) { return 0.50 + 0.16 * turn(t, 2, c * 0.3) * turn(t, 3, 0.2); });
+      noise(o, 'bp', 0.6, function (t) { return 620 + 160 * turn(t, 1, c * 0.2); }, function (t) { return 0.62 + 0.26 * turn(t, 3, c * 0.15); });
+      noise(o, 'hp', 0.6, fixed(4200), fixed(0.10));
+      for (var i = 0; i < 420; i++) ping(o, 8.4 * rnd(), 900 * Math.pow(7, rnd()), 0.10 + 0.34 * Math.pow(rnd(), 3), 0.004 + 0.012 * rnd());
+    }, 0.85);
+    B.zap = function () { // lightning close by: the air tears, then the sky falls in
+      var both = [arr(2.4), arr(2.4)];
+      both.forEach(function (o, c) {
+        var hp = new Filter(0.7), lvl = 0, to = 0; hp.set(2100);
+        each(o, function (x, t, i) { if (i % 140 === 0) to = t < 0.16 ? (rnd() < 0.55 ? 1.5 * rnd() : 0) : rnd() < 0.10 ? 0.55 * Math.exp(-(t - 0.16) / 0.5) : 0; lvl += (to - lvl) * 0.09; hp.run(white()); return x + hp.hp * lvl; });
+        noise(o, 'hp', 0.7, fixed(1500), decay(0.013), 0.11 + 0.012 * c); noise(o, 'bp', 0.6, function (t) { return 420 + 6200 * Math.exp(-t / 0.045); }, function (t) { return 1.7 * Math.exp(-t / 0.10); }, 0.11);
+        tone(o, function (t) { return 41 + 190 * Math.exp(-t / 0.035); }, function (t) { return 1.6 * hump(0.003, 0.34)(t); }, 0.11);
+        noise(o, 'lp', 0.7, function (t) { return 180 + 1600 * Math.exp(-t / 0.2); }, function (t) { return 1.5 * hump(0.01, 0.55)(t) * (0.6 + 0.4 * Math.sin(t * 19 + c)); }, 0.13); debris(o, 0.14, 0.9, 60, 900, 7000, 0.7); saturate(o, 2.5);
+      });
+      return finish(both, 0.95);
+    };
+    // thunder that has come a long way: only the low part is left, and it arrives in pieces from here and there
+    [0, 1].forEach(function (k) {
+      B['roll' + k] = function () {
+        var len = k ? 7 : 5.5, both = [arr(len), arr(len)], C = [], i, n = k ? 9 : 7; for (i = 0; i < n; i++) C.push([i ? 0.15 + (len - 2.4) * Math.pow(rnd(), 1.25) : 0.02, i ? 0.35 + 0.65 * rnd() : k ? 0.55 : 1, 0.30 + 0.75 * rnd(), rnd()]);
+        both.forEach(function (o, c) {
+          var lp = new Filter(0.7), wob = 0, wt = 0; each(o, function (x, t, i) {
+            if (i % 1700 === 0) wt = 0.35 + 0.65 * rnd(); wob += (wt - wob) * 0.0011; var a = 0; for (var j = 0; j < n; j++) { var q = C[j], u = t - q[0] - (c ? 0.021 : 0) * (q[3] - 0.5) * 2; if (u > 0) a += q[1] * Math.min(1, u / (k ? 0.10 : 0.03)) * Math.exp(-u / q[2]) * (c ? 0.45 + 0.55 * q[3] : 1 - 0.55 * q[3]); }
+            if ((i & 15) === 0) lp.set((k ? 62 : 85) + (k ? 150 : 420) * Math.min(1.4, a)); lp.run(white()); return x + lp.lp * a * wob * 5.5;
+          });
+          tone(o, function (t) { return (k ? 31 : 36) + 9 * Math.sin(t * 2.1); }, function (t) { return 0.35 * hump(0.08, k ? 1.7 : 1.1)(t); }); saturate(o, 1.7); each(o, function (x, t) { return x * Math.min(1, (len - t) / 1.2); });
+        });
+        return finish(both, 0.95);
+      };
+    });
+    B.alarm = function () { // a car that did not like that
+      var o = arr(2.7); [[1, 0.5], [3, 0.17], [5, 0.07]].forEach(function (q) { tone(o, function (t) { return (Math.floor(t / 0.17) % 2 ? 1210 : 930) * q[0]; }, function (t) { var u = t % 0.17; return q[1] * Math.min(1, u / 0.006) * Math.min(1, (0.17 - u) / 0.01) * Math.min(1, (2.7 - t) / 0.5); }); });
+      return finish([o], 0.7);
+    };
+    B.whoosh = function () { // a post, a tree: there and gone
+      var o = arr(0.4); noise(o, 'bp', 0.9, function (t) { return 420 + 2700 * Math.pow(Math.sin(Math.PI * Math.min(1, t / 0.4)), 1.5); }, function (t) { return Math.pow(Math.sin(Math.PI * Math.min(1, t / 0.4)), 2.4); }); return finish([o], 0.9);
+    };
+    B.whooshbig = function () { // the end of a wall: the air you were pushing has somewhere to go
+      var o = arr(0.72); noise(o, 'bp', 0.6, function (t) { return 150 + 760 * Math.pow(Math.sin(Math.PI * Math.min(1, t / 0.6)), 1.3); }, function (t) { return Math.pow(Math.sin(Math.PI * Math.min(1, t / 0.72)), 1.8); }); tone(o, function (t) { return 48 + 60 * Math.exp(-t / 0.09); }, function (t) { return 0.8 * hump(0.05, 0.11)(t); }); saturate(o, 1.4); return finish([o], 0.9);
+    };
+    B.ignite = function () { // the first step of a sprint: the ground gives, the air is dragged along
+      var both = [arr(1.3), arr(1.3)];
+      both.forEach(function (o) { tone(o, function (t) { return 37 + 135 * Math.exp(-t / 0.04); }, function (t) { return 1.3 * hump(0.003, 0.24)(t); }); noise(o, 'lp', 0.7, function (t) { return 260 + 5200 * Math.exp(-t / 0.05); }, decay(0.085)); noise(o, 'bp', 1.1, function (t) { return 380 + 4300 * smooth(t / 0.5); }, function (t) { return 0.75 * hump(0.24, 0.17)(t); }); debris(o, 0.015, 0.7, 55, 500, 5200, 0.6); saturate(o, 1.9); });
+      return finish(both, 0.95);
+    };
+
     // --- things that break -----------------------------------------------------------------------
     function smash(build) {
       return function () {
@@ -1161,7 +1209,7 @@
     };
 
     // --- the shelf --------------------------------------------------------------------------------------
-    var DARK = /^(at_|boom$|drop$|heart$|quake$|whoomp$|braam$|hymn:)/;  // whole samples made at half rate
+    var DARK = /^(at_|roll\d$|boom$|drop$|heart$|quake$|whoomp$|braam$|hymn:)/;  // whole samples made at half rate
     var DRUMS = /^(kick|snare|clap|hat|shaker|rim|tick|tom|crash|taiko)/;
     var HALVES = { bass: 1, chord: 1, choir: 1, swell: 1, brass: 1, spic: 1, trem: 1 };
     var queue = [], busy = null;
@@ -1732,7 +1780,7 @@
     world: 'hymn:29,41,53,60,65,69,72,77,81:8:0.5:6500', road: 'hymn:33,45,57,64,69,71,76,83:6.5:0.5:5600', page: 'hymn:48,60,64,67,72,74,79:3.4:0.6:5200' };
   // What to prepare first: everything a calm walk and a first burst of speed can ask for.
   var FIRST = ['step_grass0', 'step_grass1', 'step_grass2', 'kickSoft', 'shaker', 'rim', 'lift', 'thud', 'surge', 'ease'];
-  var SOON = ['taiko', HYMN.open, 'pink', 'reverb', 'at_meadow', 'bird0', 'bird1', 'bird2', 'bird3', 'bird4', 'bird5', 'grit', 'step_wade0', 'step_wade1', 'step_wade2', 'splash', 'skid', 'launch',
+  var SOON = ['ignite', 'whoosh', 'whooshbig', 'taiko', HYMN.open, 'pink', 'reverb', 'at_meadow', 'bird0', 'bird1', 'bird2', 'bird3', 'bird4', 'bird5', 'grit', 'step_wade0', 'step_wade1', 'step_wade2', 'splash', 'skid', 'launch',
     'step_tarmac0', 'step_tarmac1', 'step_tarmac2', 'clamber', 'crest', 'step_wall0', 'step_wall1', 'step_wall2', 'smash_low', 'smash_high', 'smash_block',
     'suck', 'crack', 'boom', 'drop', 'crash', 'slam', 'rise', 'brown', 'taiko', 'quake', HYMN.sound, 'whoomp', HYMN.orbit, 'braam', 'snap', HYMN.escape, 'gliss', HYMN.tenth, 'crackrun', HYMN.light, HYMN.star, HYMN.dawn, HYMN.world, HYMN.road, HYMN.page, 'pass_cyclist', 'pass_sprinter', 'pass_cheetah'];
   var START_BELLS = ['bell:69:0.3:3:1.2', 'bell:76:0.3:3:1.2', 'bell:81:0.3:3:1.2'];
@@ -1744,7 +1792,7 @@
   var PLAY_BELLS = [69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93].map(function (m) { return 'bell:' + m + ':0.35:3:1.2'; }).concat([69, 72, 76, 79, 81, 83, 84, 88, 91].map(function (m) { return 'bell:' + m + ':0.8:3:1.2'; }));
   function shoppingList(part) {
     if (part === 8) return UI_BELLS.concat(['heart', 'glass', 'phase'], bank.names, notesOf(0));
-    return part === 0 ? notesOf(1).concat(SOON) : part === 1 ? ['heart', 'glass', 'phase', 'roar', 'trumpet'].concat(PLAY_BELLS) : notesOf(part);
+    return part === 0 ? notesOf(1).concat(SOON) : part === 1 ? ['heart', 'glass', 'phase', 'at_rain', 'roll1', 'roll0', 'zap', 'alarm', 'roar', 'trumpet'].concat(PLAY_BELLS) : notesOf(part);
   }
   var noteLists = {};
   /** Names of all the notes a stage can play. */
@@ -1762,7 +1810,8 @@
       step: 0.42, tap: 0.3, jump: 0.5, land: 0.55, scrape: 0.3, slam: 0.65, smash: 0.75, pass: 0.6, stage: 0.5, crack: 0.9, boom: 0.95,
       choke: 0.4, glass: 1.25, drop: 0.65, heart: 0.42, ui: 0.3, start: 0.5,
       quake: 0.8, braam: 0.62, hymn: 0.5, snap: 0.7, whoomp: 1, gliss: 0.62, crackrun: 0.7, fire: 0.42, strain: 0.35,
-      surge: 0.42, ease: 0.34, splash: 0.52, climb: 0.5, roof: 0.42, phase: 0.75, skid: 0.5, launch: 0.5, spray: 0.3, bird: 0.05
+      surge: 0.42, ease: 0.34, splash: 0.52, climb: 0.5, roof: 0.42, phase: 0.75, skid: 0.5, launch: 0.5, spray: 0.3, bird: 0.05,
+      rain: 0.21, gale: 0.13, zap: 0.95, roll: 0.95, alarm: 0.085, whoosh: 0.40, ignite: 0.62
     };
     // The quiet sound of each place
     var PLACES = { meadow: 0.05, city: 0.075, town: 0.045, sea: 0.12, desert: 0.06, mountain: 0.1, forest: 0.07, moon: 0 };
@@ -1895,7 +1944,7 @@
     };
 
     // The game as the sound sees it
-    var G = { mode: 'menu', p: 0, k: 0, v: 10, stage: 1, x: 0, airborne: false, sliding: false, timeScale: 1, accel: 0, slow: 0, brake: 0, water: false, climb: false, place: 'meadow', height: 0, night: 0, build: 0, bar: 0, star: 0, dark: 0 };
+    var G = { mode: 'menu', p: 0, k: 0, v: 10, stage: 1, x: 0, airborne: false, sliding: false, timeScale: 1, accel: 0, slow: 0, brake: 0, water: false, climb: false, place: 'meadow', height: 0, night: 0, build: 0, bar: 0, star: 0, dark: 0, rain: 0, gale: 0 };
     var band = new Band(rate, G), bed = new Bed(rate), lite = 0;
     var music = new Stream([{ channels: 2, dest: musicMuffle }, { channels: 1, dest: sendMuffle }], function (a, n, time) { band.render(a[0], a[1], a[2], n, time); });
     var under = new Stream([{ channels: 2, dest: ambMuffle }], function (a, n) { bed.render(a[0], a[1], n); });
@@ -1939,7 +1988,7 @@
     // --- wind, water, places --------------------------------------------------------------------------
     var windOut = gain(0), windBand = filter('bandpass', 500, 0.55, windOut), whistleOut = gain(0), whistleBand = filter('bandpass', 760, 22, whistleOut), airOut = gain(0), airBand = filter('bandpass', 5200, 1.6, airOut);
     var sprayOut = gain(0), sprayBand = filter('bandpass', 1400, 0.5, sprayOut), scrapeOut = gain(0), scrapeBand = filter('bandpass', 2600, 0.9, scrapeOut);
-    var chokeOut = gain(0), chokeTremble = gain(0.7, chokeOut), chokeBand = filter('lowpass', 110, 2, chokeTremble), chokeLfo = null, chokeDepth = gain(0.3, chokeTremble.gain);
+    var chokeOut = gain(0), chokeTremble = gain(0.7, chokeOut), chokeBand = filter('lowpass', 110, 2, chokeTremble), chokeLfo = null, chokeDepth = gain(0.3, chokeTremble.gain), rainOut = gain(0), rainBand = filter('lowpass', 7000, 0.5, rainOut);
     var fireOut = gain(0), fireBand = filter('bandpass', 420, 0.5, fireOut), strainOut = gain(0), strainBand = filter('bandpass', 420, 16, strainOut), roarOut = gain(0), roarBand = filter('lowpass', 150, 0.7, roarOut), burnOut = gain(0), burnBand = filter('bandpass', 620, 0.4, burnOut);
     var S = {
       roar: new Loop('brown', roarBand, roarOut, worldGate, 0.3), burn: new Loop('grit', burnBand, burnOut, worldGate, 0.3),
@@ -1947,6 +1996,7 @@
       musicMuffle: new Slew(musicMuffle.detune, 0.03), sendMuffle: new Slew(sendMuffle.detune, 0.03), ambMuffle: new Slew(ambMuffle.detune, 0.04),
       wind: new Loop('pink', windBand, windOut, ambMuffle, 0.14), windFreq: new Slew(windBand.frequency, 0.12),
       whistle: new Loop('pink', whistleBand, whistleOut, ambMuffle, 0.3), whistleFreq: new Slew(whistleBand.frequency, 0.2),
+      rain: new Loop('at_rain', rainBand, rainOut, ambMuffle, 0.5), rainFreq: new Slew(rainBand.frequency, 0.2),
       air: new Loop('pink', airBand, airOut, ambMuffle, 0.4), spray: new Loop('pink', sprayBand, sprayOut, ambMuffle, 0.09), sprayFreq: new Slew(sprayBand.frequency, 0.1),
       scrape: new Loop('grit', scrapeBand, scrapeOut, room.near.input, 0.03), scrapeFreq: new Slew(scrapeBand.frequency, 0.05),
       choke: new Loop('brown', chokeBand, chokeOut, worldGate, 0.1), chokeFreq: new Slew(chokeBand.frequency, 0.25)
@@ -2046,6 +2096,7 @@
       if (G.airborne && run) { if (airFrom < 0) { airFrom = now; airTop = 0; } airTop = Math.max(airTop, G.height); fall = clamp(0.55 * smooth(airTop / 70) * smooth((now - airFrom) / 0.7) + 0.6 * smooth((now - airFrom - 0.35) / 2.2), 0, 1); }
       if (!run) blow = 0.03;
       var wind = (0.018 + 0.24 * Math.pow(blow, 1.1)) * (1 - space) * (0.75 + 0.5 * gust) + 0.035 * up * (1 - space) + 0.26 * fall * (1 - 0.5 * space);
+      wind += MIX.gale * G.gale * (0.6 + 0.8 * gust); S.rain.to(run && G.rain > 0.02 ? MIX.rain * G.rain * (1 - space) * (1 + 0.5 * smooth(v / 400)) * stripped : 0, now); S.rainFreq.to(4600 + 6400 * smooth(v / 300), now);
       S.wind.to(wind * stripped * num(G.air, 1), now, world > 3 && !fall ? 0.6 : 0.14); S.windFreq.to(320 * Math.pow(9, blow) * (0.85 + 0.35 * gust) * (1 + 0.9 * fall + 0.25 * up), now);
       S.whistle.to(!lite && run && world === 3 && G.place === 'desert' ? 0.35 * stripped * (0.6 + 0.8 * gust) : 0, now); S.whistleFreq.to(680 + 260 * gust, now);
       S.air.to(!lite && run && world >= 6 ? 0.08 * stripped : 0, now);
@@ -2077,7 +2128,7 @@
         var level = name === 'night' ? (here === 'sea' || here === 'desert' || here === 'mountain' ? 0.02 : here === 'city' ? 0.012 : 0.045) * smooth((G.night - 0.35) / 0.4) : name === here ? (PLACES[G.place] || 0) * (name === 'forest' || name === 'meadow' ? 0.75 + 0.25 * day : 1) : 0;
         places[name].to(level * calm < 0.0008 ? 0 : level * calm, now, 0.7);
       }
-      if (now > nextBird) { nextBird = now + 0.8 + 3.2 * rnd(); if (calm > 0.15 && day > 0.55 && (here === 'meadow' || here === 'forest' || (G.place === 'town' && rnd() < 0.5)) && !paused) { side = -side; play('bird' + Math.floor(rnd() * 6), now + 0.02, MIX.bird * calm * (0.5 + 0.7 * rnd()), room.hall, { pan: side * (0.3 + 0.6 * rnd()), rate: vary(0.08), prio: 0.1 }); } }
+      if (now > nextBird) { nextBird = now + 0.8 + 3.2 * rnd(); if (calm > 0.15 && day > 0.55 && G.rain < 0.05 && G.gale < 0.2 && (here === 'meadow' || here === 'forest' || (G.place === 'town' && rnd() < 0.5)) && !paused) { side = -side; play('bird' + Math.floor(rnd() * 6), now + 0.02, MIX.bird * calm * (0.5 + 0.7 * rnd()), room.hall, { pan: side * (0.3 + 0.6 * rnd()), rate: vary(0.08), prio: 0.1 }); } }
 
       // Stage from update(): the way down has no events. Waits a moment so a brief wobble changes nothing.
       var T = band.transport;
@@ -2123,7 +2174,7 @@
     var SMASH_LEVEL = { low: 1, high: 0.72, block: 0.95, sweeper: 0.68 }; // evens out how loud they seem
 
     // Shortest time between two of the same event, in seconds
-    var LIMIT = { step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, climb: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, voyage: 1, widen: 1, mote: 0.05, saga: 0.5, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
+    var LIMIT = { step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, zap: 0.25, thunder: 0.12, shatter: 0.4, alarm: 0.25, whoosh: 0.055, ignite: 0.8, charged: 1, storm: 2, climb: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, voyage: 1, widen: 1, mote: 0.05, saga: 0.5, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
 
     var E = {
       start: function (t) {
@@ -2152,6 +2203,23 @@
       climb: function (t) { play('clamber', t, MIX.climb, room.near, { rate: vary(0.04), prio: 2.3 }); duck(t, 0.75, 0.1, 0.2); },
       roof: function (t) { play('crest', t, MIX.roof, room.hall, { rate: 1, prio: 2.3 }); },
       phase: function (t) { play('phase', t, MIX.phase, room.near, { rate: vary(0.06), prio: 2.3 }); duck(t, 0.55, 0.14, 0.18); },
+      // --- weather, and the world answering
+      storm: function (t) { play('roll1', t, MIX.roll * 0.55, room.hall, { rate: 0.8, prio: 2.2, pan: -0.4 }); play('rise', t + 0.4, 0.14, room.hall, { rate: 0.45, prio: 2 }); },
+      /** The stroke itself. Only the crackle in the air: what it sounds like comes later, with the thunder. */
+      zap: function (t, d) { var k = clamp(num(d.k, 0.5), 0, 1); if (k > 0.35) play('snap', t, 0.20 * k, room.near, { rate: 2.3 * vary(0.1), pan: num(d.pan, 0) * 0.8, prio: 2.2 }); },
+      /** far: metres to where it struck. Close by it is all edge; from far away only the low part is left. */
+      thunder: function (t, d) {
+        var far = Math.max(0, num(d.far, 500)), pan = clamp(num(d.pan, 0), -1, 1), near = 1 - smooth((far - 30) / 150), mid = 1 - smooth((far - 160) / 420);
+        if (near > 0.05) { play('zap', t, MIX.zap * near, room.hall, { pan: pan * 0.5, rate: vary(0.05), prio: 2.9 }); play('boom', t + 0.02, MIX.boom * 0.6 * near, room.hall, { rate: 1.05, prio: 2.6 }); duck(t, lerp_(0.75, 0.3, near), 0.35, 0.8); }
+        if (mid > 0.05 && near < 0.8) play('crack', t, MIX.crack * 0.38 * mid * (1 - near * 0.6), room.hall, { rate: 0.62 * vary(0.08), pan: pan * 0.8, prio: 2.4 });
+        play(far < 420 ? 'roll0' : 'roll1', t + (near > 0.3 ? 0.12 : 0), MIX.roll * lerp_(0.95, 0.34, smooth(far / 1150)), room.hall, { rate: lerp_(1.02, 0.78, smooth(far / 1100)) * vary(0.05), pan: pan * 0.65, prio: 2.5 });
+      },
+      charged: function (t) { play('zap', t, MIX.zap, room.near, { rate: 1.12, prio: 3 }); play('launch', t + 0.16, MIX.launch * 1.2, room.near, { rate: 1.1, prio: 2.7 }); play('gliss', t + 0.14, MIX.gliss * 0.5, room.hall, { rate: 1.25, prio: 2.6 }); duck(t, 0.25, 0.3, 0.6); },
+      /** A street of windows, near ones first. */
+      shatter: function (t, d) { var k = clamp(num(d.k, 1), 0, 1); [[0.10, -0.45, 1, 1], [0.24, 0.6, 0.86, 0.75], [0.47, -0.8, 1.16, 0.5], [0.80, 0.35, 0.78, 0.36]].forEach(function (x, i) { if (i < 2 || k > 0.7) play('glass', t + x[0], MIX.glass * 0.62 * k * x[3], room.hall, { pan: x[1], rate: x[2] * vary(0.05), prio: 2.4 - i * 0.1 }); }); },
+      alarm: function (t, d) { var p = clamp(num(d.pan, 0), -1, 1), r = 0.9 + 0.25 * rnd(), a = MIX.alarm * (0.5 + 0.5 * num(d.k, 1)); play('alarm', t, a, room.hall, { pan: p, rate: r, prio: 1.1 }); play('alarm', t + 2.55 / r, a * 0.7, room.hall, { pan: p, rate: r, prio: 1 }); },
+      whoosh: function (t, d) { var k = clamp(num(d.k, 0.5), 0, 1), big = !!d.big, p = num(d.pan, 0) < 0 ? -1 : 1; movePan(play(big ? 'whooshbig' : 'whoosh', t, MIX.whoosh * (0.22 + 0.78 * k) * (big ? 1.15 : 0.85) * vary(0.2), room.near, { sweep: true, pan: p * 0.4, rate: (0.75 + 0.75 * k) * vary(0.12), prio: 1.3 }), p * 0.35, p * 0.95, t, 0.3); },
+      ignite: function (t, d) { play('ignite', t, MIX.ignite, room.near, { rate: vary(0.04), prio: 2.5 }); if (d.water) play('splash', t, MIX.splash * 0.7, room.near, { rate: 0.9 }); duck(t, 0.6, 0.08, 0.25); },
       skid: function (t) { play('skid', t, MIX.skid * (0.5 + 0.5 * smooth(G.v / 200)), room.near, { rate: vary(0.05) * (G.place === 'desert' || G.place === 'mountain' ? 0.85 : 1), pan: G.x * 0.25, prio: 2.2 }); },
       launch: function (t) { play('launch', t, MIX.launch, room.near, { rate: 0.95 + 0.2 * G.k, prio: 2.3 }); },
       smash: function (t, d) {
@@ -2315,7 +2383,7 @@
       G.v = Math.max(0, num(s.v, G.v)); G.stage = clamp(Math.round(num(s.stage, G.stage)), 1, 7); G.x = clamp(num(s.x, 0), -1, 1);
       G.airborne = !!s.airborne; G.sliding = !!s.sliding; G.timeScale = num(s.timeScale, 1);
       G.brake = clamp(num(s.brake, 0), 0, 1); G.water = !!s.water; G.climb = !!s.climb; G.height = Math.max(0, num(s.height, 0)); G.air = clamp(num(s.air, 1), 0, 1); G.night = clamp(num(s.night, 0), 0, 1);
-      G.build = clamp(Math.max(num(s.build, 0), num(s.charge, 0)), 0, 1); G.star = clamp(num(s.star, 0), 0, 1); G.dark = clamp(num(s.dark, 0), 0, 1); G.bar = num(s.charge, 0) > num(s.build, 0) ? 5 : num(s.bar, 0);
+      G.build = clamp(Math.max(num(s.build, 0), num(s.charge, 0)), 0, 1); G.star = clamp(num(s.star, 0), 0, 1); G.dark = clamp(num(s.dark, 0), 0, 1); G.rain = clamp(num(s.rain, 0), 0, 1); G.gale = clamp(num(s.gale, 0), 0, 1); G.bar = num(s.charge, 0) > num(s.build, 0) ? 5 : num(s.bar, 0);
       G.place = typeof s.place === 'string' && PLACES.hasOwnProperty(s.place) ? s.place : 'meadow';
       if (typeof s.accel === 'boolean') { knowsAccel = true; if (barrier !== 'hold') press(s.accel && G.mode === 'run', now); }
       if (!G.airborne && now - airFrom > 0.3) airFrom = -99;

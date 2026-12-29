@@ -42,7 +42,7 @@
   OL.Beasts = function (api, epic) {
     var me = api.me, land = api.land, scene = api.scene, globe = land.globe, fx = api.fx, wrap = land.wrap, self = { herds: [], near: 0 }, made = {}, turn = 0, wait = 0, time = 0, _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _p = new T.Vector3(), _s = new T.Vector3(), _b = new T.Matrix4(), _l = new T.Matrix4(), MOST = 14;
     var blob = new T.InstancedMesh(new T.CircleGeometry(1, 18).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: '#0B0A14', transparent: true, opacity: 0.3, depthWrite: false }), 48); blob.frustumCulled = false; blob.renderOrder = 1; blob.visible = false; scene.add(blob);
-    function build(id) { var k = KINDS[id], mat = K.mat({ side: T.DoubleSide }, false, 0, true), o = { body: new T.InstancedMesh(K.merge(k.make()), mat, MOST), legs: new T.InstancedMesh(k.limb(), mat, MOST * k.at.length) }; [o.body, o.legs].forEach(function (m) { m.frustumCulled = false; m.visible = false; m.count = 0; scene.add(m); }); made[id] = o; return o; }
+    function build(id) { var k = KINDS[id], mat = K.mat({ side: T.DoubleSide }, false, 0, true), o = { body: new T.InstancedMesh(K.merge(k.make()), mat, MOST), legs: new T.InstancedMesh(k.limb(), mat, MOST * k.at.length) }; [o.body, o.legs].forEach(function (m) { m.userData.moves = 1; m.frustumCulled = false; m.visible = false; m.count = 0; scene.add(m); }); made[id] = o; return o; }
     /** Which age is this, for an animal? */
     self.age = function () { var y = globe.age.back; if (land.id !== 'globe' || me.trip || globe.S > 1.6) return ''; if (y > 6.5e7 && OL.past.grid) return 'dino'; if (y > 5000 && y < 8e5 && Math.abs(globe.lat) > 28) return 'ice'; return ''; };
     function dry(x, z) { return land.ground(x, z) > 0.8; }

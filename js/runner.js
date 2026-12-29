@@ -41,6 +41,10 @@
   }
 
   function fine(a, b, c, d, e) { var q = part(a, b, c, d, e); q.fine = true; return q; }
+  function soft(r, n) { // a disc that fades out towards its edge
+    var g = new T.CircleGeometry(r, n), c = new Float32Array((n + 2) * 4), i; for (i = 0; i < n + 2; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; c[i * 4 + 3] = i ? 0 : 1.9; }
+    g.setAttribute('color', new T.BufferAttribute(c, 4)); return g;
+  }
   function outline(geo, w) { // a fatter copy, seen from inside: the ink line round the figure
     var g = geo, p = g.attributes.position, n = g.attributes.normal, map = {}, i, k;
     for (i = 0; i < p.count; i++) {
@@ -71,9 +75,9 @@
     this.mat = K.mat({ transparent: true }, false, 0.3);          // drawn after the afterimages, so the body stays crisp
     var obc = this.mat.onBeforeCompile;
     this.mat.onBeforeCompile = function (sh) {
-      obc(sh); sh.uniforms.uRim = self.rimU; sh.uniforms.uRimC = self.rimC;
-      sh.fragmentShader = 'uniform float uRim; uniform vec3 uRimC;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
-        'float olr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6); outgoingLight = mix(outgoingLight, uRimC, clamp(olr * uRim, 0.0, 0.95));\n#include <opaque_fragment>');
+      obc(sh); if (K.sunFall) K.sunFall(sh, 'olSunStill'); sh.uniforms.uRim = self.rimU; sh.uniforms.uRimC = self.rimC;
+      sh.fragmentShader = 'uniform float uRim; uniform vec3 uRimC;' + (K.SUN ? 'uniform vec3 uSkyT;' : '') + '\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+        'float olm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (olm > 0.62) outgoingLight *= (0.62 + 0.26 * (1.0 - exp(-(olm - 0.62) * 1.5))) / olm;' + (K.SUN ? ' outgoingLight += uSkyT * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0) * 0.22;' : '') + ' float olr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6); outgoingLight = mix(outgoingLight, uRimC, clamp(olr * uRim, 0.0, 0.95));\n#include <opaque_fragment>');
     };
     this.mat.customProgramCacheKey = function () { return 'olrunner'; };
     this.inkMat = K.mat({ vertexColors: false, color: INK, side: T.BackSide, transparent: true }, true);
@@ -88,7 +92,7 @@
     if (parts) {
       var big = parts.filter(function (q) { return !q.fine; }), hull = outline(K.merge(big), 0.026);   // small details get no ink line
       var geo = K.merge(parts), m = new T.Mesh(geo, this.mat), o = new T.Mesh(hull, this.inkMat);
-      m.frustumCulled = o.frustumCulled = false; o.renderOrder = 4; m.renderOrder = 4.1; g.add(o, m); g.userData.geo = geo; this.joints.push(g);
+      m.frustumCulled = o.frustumCulled = false; o.renderOrder = 4; m.renderOrder = 4.1; m.layers.enable(4); /* casts a shadow, see js/shade.js */ g.add(o, m); g.userData.geo = geo; this.joints.push(g);
     }
     return g;
   };
@@ -121,7 +125,7 @@
     function shoe(z) { return [part(box(0.17, 0.12, 0.34), SHOE, [0, -0.0, -0.08 + z]), part(box(0.15, 0.1, 0.12), SHOE, [0, 0.06, 0.03 + z]), part(box(0.19, 0.05, 0.4), SOLE, [0, -0.065, -0.08 + z]), fine(box(0.18, 0.05, 0.08), '#FFFFFF', [0, 0.03, -0.12 + z])]; }
     this._shoe = shoe;
     // contact shadow
-    this.shadow = new T.Mesh(new T.CircleGeometry(0.55, 20), new T.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+    this.shadow = new T.Mesh(soft(0.62, 24), new T.MeshBasicMaterial({ color: INK, vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
     this.shadow.rotation.x = -PI / 2; this.shadow.position.y = 0.035; this.shadow.renderOrder = -2; this.scene.add(this.shadow);
   };
 
@@ -198,7 +202,7 @@
       for (i = 0; i < SN - 1; i++) for (var a = 0; a < 3; a++) { var b = (t * SN + i) * ACROSS + a * 2, c = b + ACROSS; idx.push(b, b + 1, c, b + 1, c + 1, c); }
     }
     g.setAttribute('position', new T.BufferAttribute(this.sPos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute(this.sCol, 3).setUsage(T.DynamicDrawUsage)); g.setIndex(idx);
-    this.scarf = new T.Mesh(g, K.mat({ side: T.DoubleSide, transparent: true }, true)); this.scarf.frustumCulled = false; this.scarf.renderOrder = 4.2; this.scene.add(this.scarf);
+    this.scarf = new T.Mesh(g, K.mat({ side: T.DoubleSide, transparent: true }, true)); this.scarf.frustumCulled = false; this.scarf.renderOrder = 4.2; this.scarf.layers.enable(4); this.scene.add(this.scarf);
     this.sAcc = 0; this.sLen = 1; this.sTime = 0; this.hipPos = new T.Vector3(); this.headPos = new T.Vector3();
   };
   R._stepScarf = function (h, f, wind) {
@@ -243,19 +247,18 @@
     }
     return worst;
   };
-  var _a = new T.Vector3(), _b = new T.Vector3(), _u = new T.Vector3();
+  var _a = new T.Vector3(), _b = new T.Vector3(), _u = new T.Vector3(), _c = new T.Vector3();
   R._drawScarf = function (f) {
     var sc = this.sc || [0.80, 0.018, 0.024], v = 0, P0 = this.sPos, C = this.sCol, off = [-1, -0.84, -0.84, 0.84, 0.84, 1];
     for (var t = 0; t < 2; t++) {
-      var x = this.tails[t].x, wd = 0.115 + 0.05 * f;
+      var x = this.tails[t].x, wd = 0.115 + 0.05 * f, env = K.sunU ? 0.25 + 0.75 * K.sunU.env : 1; _c.set(1, 0, 0);
       for (var i = 0; i < SN; i++) {
         var a = i * 3, p = Math.max(0, i - 1) * 3, n = Math.min(SN - 1, i + 1) * 3, q = i / (SN - 1);
         _a.set(x[n] - x[p], x[n + 1] - x[p + 1], x[n + 2] - x[p + 2]).normalize();
-        var tw = 0.75 * Math.sin(this.sTime * (3 + 4 * f) - i * 0.33 + t * 2) * Math.min(1, q * 3);
-        _u.set(Math.sin(tw), Math.cos(tw), 0.12); _b.crossVectors(_a, _u);
-        if (_b.lengthSq() < 0.02) _b.set(1, 0, 0); _b.normalize();
+        var tw = (0.35 + 0.5 * Math.min(1, f * 6)) * Math.sin(this.sTime * (3 + 4 * f) - i * 0.33 + t * 2) * Math.min(1, q * 3);
+        _c.addScaledVector(_a, -_c.dot(_a)); if (_c.lengthSq() < 0.02) _c.set(0, 0, 1).addScaledVector(_a, -_a.z); _c.normalize(); _u.crossVectors(_a, _c); _b.copy(_c).multiplyScalar(Math.cos(tw)).addScaledVector(_u, Math.sin(tw)).normalize(); _u.crossVectors(_a, _b);
         var wid = wd * (0.55 + 0.75 * Math.sin(Math.min(1, q * 1.25 + 0.1) * PI * 0.62)) * (q > 0.94 ? 0.8 : 1);
-        var lit = 0.62 + 0.38 * Math.cos(tw * 1.5), tip = smooth(0.72, 1, q) * smooth(0.25, 0.8, f);
+        var lit = (0.50 + 0.55 * Math.abs(_u.y * 0.62 + _u.z * 0.70 + _u.x * 0.34)) * env, tip = smooth(0.72, 1, q) * smooth(0.25, 0.8, f);
         for (var k = 0; k < ACROSS; k++, v++) {
           var o = off[k] * wid; P0[v * 3] = x[a] + _b.x * o; P0[v * 3 + 1] = x[a + 1] + _b.y * o; P0[v * 3 + 2] = x[a + 2] + _b.z * o;
           if (k === 0 || k === 5) { C[v * 3] = sc[0] * 0.13 + 0.5 * tip; C[v * 3 + 1] = sc[1] * 0.13 + 0.05 * tip; C[v * 3 + 2] = sc[2] * 0.13; }

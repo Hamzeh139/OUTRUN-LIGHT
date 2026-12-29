@@ -192,22 +192,25 @@
     var o = { type: T.HalfFloatType, samples: 4, depthBuffer: true }; this.rt = new T.WebGLRenderTarget(4, 4, o); this.rtB = new T.WebGLRenderTarget(4, 4, o);
     var U = this.pU = { tD: { value: null }, uAsp: { value: 1 }, uVP: { value: new T.Vector2(0.5, 0.5) }, uRun: { value: new T.Vector2(0.5, 0.3) }, uBlur: { value: 0 }, uFr: { value: 0 }, uVig: { value: 0.2 }, uDrain: { value: 0 }, uFlash: { value: 0 }, uShock: { value: new T.Vector4(0.5, 0.5, 0, 0) }, uSuck: { value: 0 }, uTint: { value: new T.Vector4(1, 0.5, 0.1, 0) }, uCrush: { value: 0 },
       // uBl: strength of the glow, the shafts of light, the lens and the film grain. uSunP: where the Sun is on the screen, and how directly you look at it.
-      tB: { value: null }, tW: { value: null }, tR: { value: null }, uBl: { value: new T.Vector4(0, 0, 0, 0) }, uSunP: { value: new T.Vector3(0.5, 0.5, 0) }, uSunK: { value: new T.Color('#FFF0CC') }, uGrade: { value: new T.Vector2(0, 0) }, uTm: { value: 0 } };
+      tB: { value: null }, tW: { value: null }, tR: { value: null }, uBl: { value: new T.Vector4(0, 0, 0, 0) }, uSunP: { value: new T.Vector3(0.5, 0.5, 0) }, uSunK: { value: new T.Color('#FFF0CC') }, uGrade: { value: new T.Vector2(0, 0) }, uTm: { value: 0 }, uLens: { value: 0 } };
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: [
         'precision highp float; varying vec2 vU; uniform sampler2D tD; uniform float uAsp,uBlur,uFr,uVig,uDrain,uFlash,uSuck,uCrush; uniform vec2 uVP,uRun; uniform vec4 uShock,uTint;',
-        'uniform sampler2D tB,tR,tW; uniform vec4 uBl; uniform vec3 uSunP,uSunK; uniform vec2 uGrade; uniform float uTm;',
+        'uniform sampler2D tB,tR,tW; uniform vec4 uBl; uniform vec3 uSunP,uSunK; uniform vec2 uGrade; uniform float uTm,uLens;',
         'float gh(vec2 p,vec2 c,float r,float s){ return smoothstep(r,r*s,length(p-c)); }',
         'float seg(vec2 p,vec2 a,vec2 b){ vec2 q=b-a; float t=clamp(dot(p-a,q)/max(dot(q,q),1e-5),0.,1.); return length(p-a-q*t); }',
         'float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }',
         'void main(){ vec2 A=vec2(uAsp,1.); vec2 u=vU;',
         ' if(uShock.w>.001+vU.x*1e-9){ vec2 d=(vU-uShock.xy)*A; float r=length(d); float b=(r-uShock.z); float w=.07+uShock.z*.12; float k=exp(-b*b/(w*w))*smoothstep(.12,.42,uShock.z); u-=normalize(d+1e-5)/A*k*uShock.w*.09; }',
         ' if(uSuck>.001+vU.x*1e-9){ vec2 d=vU-uRun; u=vU+d*uSuck*.22*smoothstep(0.,.6,length(d*A)); }',
+        // rain on the lens: drops that bend the picture, hang a while, and are blown outwards from where you are heading
+        ' float gl=0.; if(uLens>.01+vU.x*1e-9){ vec2 of=vec2(0.); for(int i=0;i<3;i++){ float s=i==0?11.:i==1?19.:33., fi=float(i); vec2 p=vU*A*s+fi*7.3; float sl=uTm*(.10+.05*fi); p.y+=i==2?0.:sl; vec2 id=floor(p), f=fract(p)-.5; float h=hs(id+fi*13.), a=fract(h*41.+uTm*(.05+.10*fract(h*7.))); if(h<.66+.30*(1.-uLens)) continue; vec2 o=(vec2(fract(h*17.),fract(h*29.))-.5)*.5; vec2 dd=f-o; dd.y*=i==2?1.:.72+.28*step(0.,-dd.y); float r=(i==2?.20:.26)*(.5+.5*fract(h*53.))*smoothstep(0.,.06,a)*smoothstep(1.,.75,a), l=length(dd); float dp=smoothstep(r,r*.15,l)*step(.01,r); of+=dd*dp*(2.1/s); gl+=dp*smoothstep(.0,.8,(dd.y+dd.x*.4)/max(r,.01))*.10; } u=clamp(u-of*uLens,.001,.999); }',
         // the lane from the runner to the horizon always stays sharp
         ' float m=smoothstep(.13,.75,seg(vU*A,uRun*A,uVP*A)); vec2 dir=(uVP-u)*m*uBlur; float j=hs(gl_FragCoord.xy)-.5; vec3 c=vec3(0.); vec2 fr=(u-uVP)*uFr*m*.02;',
         ' if(uBlur+uFr>.002+vU.x*1e-9){ float n=0.; for(int i=0;i<10;i++){ float t=(float(i)+.5+j*.9)/10.; vec2 q=clamp(u+dir*t*.32,.001,.999); c+=vec3(texture2D(tD,clamp(q+fr,.001,.999)).r,texture2D(tD,q).g,texture2D(tD,clamp(q-fr,.001,.999)).b); n+=1.; } c/=n; } else c=texture2D(tD,clamp(u,.001,.999)).rgb;',
         ' if(uShock.w>.001+vU.x*1e-9){ float r=length((vU-uShock.xy)*A)-uShock.z; c+=vec3(1.)*exp(-r*r*900.)*uShock.w*.5*smoothstep(.1,.3,uShock.z); }',
+        ' c+=vec3(.8,.9,1.)*gl*uLens;',
         // light spills out of everything brighter than white; then shafts from the Sun, and what the lens does with it
         ' if(uBl.x>.001+vU.x*1e-9){ vec3 b=texture2D(tB,clamp(u,.001,.999)).rgb; c+=b*uBl.x; vec3 st=vec3(0.); for(int i=1;i<11;i++){ float o=(float(i)+j)*.013/max(uAsp,.6)*1.6; float w=1.-float(i)/11.; st+=(max(texture2D(tW,vec2(u.x+o,u.y)).rgb-.30,0.)+max(texture2D(tW,vec2(u.x-o,u.y)).rgb-.30,0.))*w*w; } c+=st*vec3(.50,.72,1.)*uBl.z*.045; }',
         ' if(uBl.y*uSunP.z>.001+vU.x*1e-9){ vec3 ry=texture2D(tR,clamp(u,.001,.999)).rgb; c+=ry*uSunK*uBl.y*uSunP.z; float see=min(1.,dot(texture2D(tB,clamp(uSunP.xy,.01,.99)).rgb,vec3(.5)))*uSunP.z*uBl.z; vec2 P=(vU-.5)*A, S=(uSunP.xy-.5)*A; float g1=gh(P,-S*.45,.055,.72)*.5+gh(P,-S*.8,.13,.93)*.30+gh(P,-S*1.25,.035,.4)*.6+gh(P,S*.42,.022,.3)*.7; float hal=smoothstep(.045,.0,abs(length(P+S*.62)-.34)); c+=(vec3(1.,.72,.38)*g1+vec3(.42,.70,1.)*(gh(P,-S*.62,.08,.88)*.34+hal*.10))*see*.16; }',

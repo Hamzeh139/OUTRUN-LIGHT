@@ -20,20 +20,20 @@
     var GU = { uH: { value: land.hTex }, uCol: { value: land.cTex }, uAmt: { value: 0 }, uMe: { value: new T.Vector4(0, 0, 0, 0) } }, k; for (k in U) GU[k] = U[k];
     var grass = new T.Mesh(g, new T.ShaderMaterial({
       uniforms: GU, side: T.DoubleSide,
-      vertexShader: 'precision highp sampler2D; attribute vec4 aG; uniform sampler2D uH,uCol; uniform vec2 uP; uniform float uT,uFlat,uAmt; uniform vec4 uMe; varying vec3 vP,vC; varying float vK,vB;\n' + K.REL + K.WAVE_V +
+      vertexShader: 'precision highp sampler2D; attribute vec4 aG; uniform sampler2D uH,uCol; uniform vec2 uP; uniform float uT,uFlat,uAmt; uniform vec4 uMe,uStm; varying vec3 vP,vC; varying float vK,vB,vS;\n' + K.SUN + K.REL + K.WAVE_V +
         'float hh(ivec2 i){ return texelFetch(uH,ivec2(i.x&511,i.y&511),0).r; }\n' +
         'void main(){ vec2 q=mod(aG.xy-uP+64.,128.)-64.; vec2 w=mod(q+uP,8192.); vec2 c=w/16.; ivec2 i=ivec2(floor(c)); vec2 f=fract(c); float a=hh(i),b=hh(i+ivec2(1,0)),d=hh(i+ivec2(0,1)),e=hh(i+ivec2(1,1));\n' +
         // the same two triangles the ground is made of, so no blade floats or sinks
         ' float h=f.x+f.y<1.?a+(b-a)*f.x+(d-a)*f.y:e+(d-e)*(1.-f.x)+(b-e)*(1.-f.y); vec4 col=texelFetch(uCol,i,0); vec2 s=w-8192.*step(4096.,w); float dist=length(q);\n' +
         ' float on=step(col.r*1.1,col.g)*step(col.b*1.25,col.g)*(1.-step(.08,col.a))*smoothstep(.5,1.6,h)*step(' + (land.roadW + 0.7).toFixed(1) + ',min(abs(s.x-' + land.roadX.toFixed(1) + '),abs(s.y-' + land.roadZ.toFixed(1) + ')))*uAmt*(1.-smoothstep(38.,62.,dist));\n' +
         ' float tall=(.20+.30*aG.w*aG.w)*on; float an=aG.z+position.z*1.71; vec2 dir=vec2(cos(an),sin(an)); float y=position.y;\n' +
-        ' float gust=sin(dot(w,vec2(.21,.13))-uT*2.1)+.6*sin(dot(w,vec2(-.07,.31))-uT*3.3+aG.z); vec2 lean=dir*.45+vec2(.55,.28)*(.35+.32*gust);\n' +
+        ' float gust=sin(dot(w,vec2(.21,.13))-uT*2.1)+.6*sin(dot(w,vec2(-.07,.31))-uT*3.3+aG.z); vec2 lean=dir*.45+vec2(.55,.28)*(.35+.32*gust)*(1.+1.7*uStm.z);\n' +
         // it lies down as you come past, and streams after you when you are fast
         ' vec2 o=q-uMe.xy*clamp(dot(q,uMe.xy),-9.*uMe.z,0.); float near=exp(-dot(o,o)*mix(1.1,.28,uMe.z))*uMe.w; lean+=(normalize(q+1e-3)*1.1+uMe.xy*2.2*uMe.z)*near; tall*=1.-.45*near;\n' +
         ' vec3 p=vec3(q.x,h>8.?8.+(h-8.)*uFlat:h,q.y); p.xz+=dir.yx*vec2(-1.,1.)*position.x*(.026+dist*.0012)*(1.-y*.55)*step(.001,on)+dir*.13*on+lean*y*y*tall; p.y+=y*tall*(1.-.25*dot(lean,lean)*.3); if(on<.001) p=vec3(0.,-900.,0.);\n' +
-        ' vC=col.rgb*col.rgb*(.25+.75*col.rgb); vK=y; vB=aG.w; vP=olWave(p,p,-1.); gl_Position=projectionMatrix*viewMatrix*vec4(olSeen(vP,cameraPosition),1.); }',
-      fragmentShader: 'precision highp float; varying vec3 vP,vC; varying float vK,vB; uniform vec3 uFogC,uSun,uSunC,uAmb,uGlowC; uniform vec4 uGlow; uniform vec2 uFogR;\n' + K.HUE + K.WAVE_F +
-        'void main(){ if(uWo.x>.5+abs(vP.x)*1e-9&&olPit(vP.xz)) discard; vec3 v=normalize(vP-cameraPosition); vec3 c=vC*(.72+.62*vK)*mix(vec3(.9,1.,.85),vec3(1.22,1.10,.72),vB*vK); vec3 lit=uAmb+uSunC*(.62*max(0.,uSun.y)+.38+.75*vK*pow(max(0.,dot(v,uSun)),4.)); c*=lit; c+=uGlowC*uGlow.w*exp(-dot(vP-uGlow.xyz,vP-uGlow.xyz)/110.)*(c*2.+.06); gl_FragColor=vec4(olHue(olFront(c,vP),v),1.); }'
+        ' vC=col.rgb*col.rgb*(.25+.75*col.rgb); vK=y; vB=aG.w; vS=on<.001?1.:olSun(p,vec3(0.,1.,0.)); vP=olWave(p,p,-1.); gl_Position=projectionMatrix*viewMatrix*vec4(olSeen(vP,cameraPosition),1.); }',
+      fragmentShader: 'precision highp float; varying vec3 vP,vC; varying float vK,vB,vS; uniform vec3 uFogC,uSun,uSunC,uAmb,uGlowC; uniform vec4 uGlow; uniform vec2 uFogR;\n' + K.HUE + K.WAVE_F +
+        'void main(){ if(uWo.x>.5+abs(vP.x)*1e-9&&olPit(vP.xz)) discard; vec3 v=normalize(vP-cameraPosition); vec3 c=vC*(.72+.62*vK)*mix(vec3(.9,1.,.85),vec3(1.22,1.10,.72),vB*vK); vec3 lit=uAmb+uSunC*(.62*max(0.,uSun.y)+.38+.75*vK*pow(max(0.,dot(v,uSun)),4.))*vS; c*=lit; c+=uGlowC*uGlow.w*exp(-dot(vP-uGlow.xyz,vP-uGlow.xyz)/110.)*(c*2.+.06); gl_FragColor=vec4(olHue(olFront(c,vP),v),1.); }'
     })); grass.frustumCulled = false; grass.visible = false; api.scene.add(grass); self.grass = grass;
 
     // ---------------------------------------------------------------------------------------- in the air
