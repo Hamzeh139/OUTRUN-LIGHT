@@ -71,13 +71,14 @@
     this.onStep = null; this.lastFoot = -1;
     this.footPos = [new T.Vector3(), new T.Vector3()]; this.neckPos = new T.Vector3();
 
+    this.menU = { value: 0 }; this.press = 0;      // how much of the menacing aura is on the runner, see js/aura.js
     this.rimU = { value: 0 }; this.rimC = { value: new T.Color('#FF7A1A') };
     this.mat = K.mat({ transparent: true }, false, 0.3);          // drawn after the afterimages, so the body stays crisp
     var obc = this.mat.onBeforeCompile;
     this.mat.onBeforeCompile = function (sh) {
-      obc(sh); if (K.sunFall) K.sunFall(sh, 'olSunStill'); sh.uniforms.uRim = self.rimU; sh.uniforms.uRimC = self.rimC;
-      sh.fragmentShader = 'uniform float uRim; uniform vec3 uRimC;' + (K.SUN ? 'uniform vec3 uSkyT;' : '') + '\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
-        'float olm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (olm > 0.62) outgoingLight *= (0.62 + 0.26 * (1.0 - exp(-(olm - 0.62) * 1.5))) / olm;' + (K.SUN ? ' outgoingLight += uSkyT * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0) * 0.22;' : '') + ' float olr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6); outgoingLight = mix(outgoingLight, uRimC, clamp(olr * uRim, 0.0, 0.95));\n#include <opaque_fragment>');
+      obc(sh); if (K.sunFall) K.sunFall(sh, 'olSunStill'); sh.uniforms.uMen = self.menU; sh.uniforms.uRim = self.rimU; sh.uniforms.uRimC = self.rimC;
+      sh.fragmentShader = 'uniform float uRim,uMen; uniform vec3 uRimC;' + (K.SUN ? 'uniform vec3 uSkyT;' : '') + '\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+        'if (uMen > 0.004) { float ndv = abs(dot(normalize(normal), normalize(vViewPosition))); outgoingLight *= mix(1.0, 0.030, uMen); outgoingLight += vec3(1.55, 0.06, 0.04) * pow(1.0 - ndv, 3.2) * uMen; } float olm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (olm > 0.62) outgoingLight *= (0.62 + 0.26 * (1.0 - exp(-(olm - 0.62) * 1.5))) / olm;' + (K.SUN ? ' outgoingLight += uSkyT * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0) * 0.22;' : '') + ' float olr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6); outgoingLight = mix(outgoingLight, uRimC, clamp(olr * uRim, 0.0, 0.95));\n#include <opaque_fragment>');
     };
     this.mat.customProgramCacheKey = function () { return 'olrunner'; };
     this.inkMat = K.mat({ vertexColors: false, color: INK, side: T.BackSide, transparent: true }, true);
@@ -212,7 +213,7 @@
       var sway = Math.sin(tm * 0.9 + t) * 0.2, drag = Math.pow(0.12, h);
       for (i = 1; i < SN; i++) {
         a = i * 3; var q = i / SN, w1 = tm * (7 + 9 * f) - i * (0.42 + 0.1 * t) + t * 1.7;
-        var ax = wind * (S.side * (0.10 + 0.20 * f) + sway * 0.45 + Math.sin(w1) * (0.16 + 0.3 * q)), ay = -9 * (1 - 0.75 * f) + wind * (0.05 + Math.cos(w1 * 1.13 + 1) * (0.08 + 0.15 * q)), az = wind;
+        var lift = this.press, ax = lift * (S.side * 3.2 + 7 * Math.sin(tm * 3.1 + i * 0.5 + t * 2)) + wind * (S.side * (0.10 + 0.20 * f) + sway * 0.45 + Math.sin(w1) * (0.16 + 0.3 * q)), ay = lift * (15 + 6 * Math.sin(tm * 4.3 + i * 0.4 + t)) - 9 * (1 - 0.75 * f) + wind * (0.05 + Math.cos(w1 * 1.13 + 1) * (0.08 + 0.15 * q)), az = wind;
         for (it = 0; it < 3; it++) { var v = (x[a + it] - o[a + it]) * drag; o[a + it] = x[a + it]; x[a + it] += v + (it === 0 ? ax : it === 1 ? ay : az) * h * h; }
       }
       for (it = 0; it < 5; it++) {
@@ -251,7 +252,7 @@
   R._drawScarf = function (f) {
     var sc = this.sc || [0.80, 0.018, 0.024], v = 0, P0 = this.sPos, C = this.sCol, off = [-1, -0.84, -0.84, 0.84, 0.84, 1];
     for (var t = 0; t < 2; t++) {
-      var x = this.tails[t].x, wd = 0.115 + 0.05 * f, env = K.sunU ? 0.25 + 0.75 * K.sunU.env : 1; _c.set(1, 0, 0);
+      var x = this.tails[t].x, wd = 0.115 + 0.05 * f, env = (K.sunU ? 0.25 + 0.75 * K.sunU.env : 1) * (1 - 0.62 * this.menU.value); _c.set(1, 0, 0);
       for (var i = 0; i < SN; i++) {
         var a = i * 3, p = Math.max(0, i - 1) * 3, n = Math.min(SN - 1, i + 1) * 3, q = i / (SN - 1);
         _a.set(x[n] - x[p], x[n + 1] - x[p + 1], x[n + 2] - x[p + 2]).normalize();
@@ -356,6 +357,7 @@
     this._run(tg, sprint, menu ? 8 : u);
     if (strolling > 0) mix(tg, this._walk(this.tmp2 = this.tmp2 || pose(), u), strolling);
     if (still > 0) mix(tg, this._stand(), still);
+    if (still > 0 && this.menU.value > 0.02) { var am = this.am = this.am || pose(); am.fill(0); am[HY] = 0.965; am[SP] = 0.05; am[NP] = 0.24; am[LS] = -0.05; am[RS] = -0.05; am[LSR] = am[RSR] = 0.30; am[LE] = am[RE] = 0.42; am[LHR] = am[RHR] = 0.13; am[LK] = am[RK] = 0.05; mix(tg, am, smooth(0.05, 0.6, this.menU.value) * still); }        // not a muscle moves
     mix(tg, P.wheel, wheel);
     if (wheel > 0) { tg[HY] += Math.sin(this.time * 40) * 0.012 * wheel; tg[LSR] += Math.sin(this.time * 31) * 0.05 * wheel; tg[RSR] += Math.cos(this.time * 33) * 0.05 * wheel; }
 

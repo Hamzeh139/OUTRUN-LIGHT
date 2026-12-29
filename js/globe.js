@@ -383,7 +383,7 @@
     if (this.age.gone > 0.02) return;
     for (var i = 0; i < this.nearW.length; i++) {
       var w = this.nearW[i], S = this.S, high = w.base - this.age.sea, y = this.runner ? this.runner.y * S - high : 1e9, top = -1e9, id = 0, k; if (!w.tiers && !w.ring) continue; local(w, d, _q);
-      if (w.ring) { k = Math.sqrt(_q.x * _q.x / (w.ring[0] * w.ring[0]) + _q.z * _q.z / (w.ring[1] * w.ring[1])); if (k < 1 && k > w.ring[2]) { top = w.ring[3]; id = 1; } }
+      if (w.ring) { k = Math.sqrt(_q.x * _q.x / (w.ring[0] * w.ring[0]) + _q.z * _q.z / (w.ring[1] * w.ring[1])); if (k < 1 && k > w.ring[2]) { top = w.ring[4] === undefined ? w.ring[3] : lerp(w.ring[4], w.ring[3], Math.min(1, (k - w.ring[2]) / (0.96 - w.ring[2]))); id = 1; } /* seats that climb outwards */ }
       else for (k = 0; k < w.tiers.length; k++) { var t = w.tiers[k]; if (t[6] && y < t[6]) continue; if (!onTier(t, _q.x, _q.z)) continue; var h = t[7] ? lerp(t[7][0], t[7][1], clamp(_w.z / t[3] / 2 + 0.5, 0, 1)) : t[4]; if (h > top) { top = h; id = k + 1; } }
       if (id && (high + top) / S > out.g) { out.kind = 1; out.g = (high + top) / S; out.cell = -(this.wonders.indexOf(w) * 100 + id); }
     }
@@ -413,7 +413,7 @@
   var _r = new T.Matrix4(), _t = new T.Vector3();
   /** Draw them. Up close they are life size. Once the world has shrunk they stand up like models on a map, so you can still find them. */
   G._sights = function () {
-    var S = this.S, p = this.p, e = this.e, s = this.s, lg = Math.log(S) / Math.LN10, self = this, U = this.U, made = 0, blend = smooth(3, 12, S), want = lerp(26, 4.2, smooth(2, 4.9, lg)), eye = Math.max(this.here || 0, 0) * S / this.E + 30 * S, reach = Math.cos(Math.min(1.5, Math.acos(R / (R + eye)) + 0.12)); if (!this.stone) this.stone = K.mat({ side: T.DoubleSide }, false, 0, true);
+    var S = this.S, p = this.p, e = this.e, s = this.s, lg = Math.log(S) / Math.LN10, self = this, U = this.U, made = 0, blend = smooth(3, 12, S), want = lerp(26, 4.2, smooth(2, 4.9, lg)), eye = Math.max(this.here || 0, 0) * S / this.E + 30 * S, reach = Math.cos(Math.min(1.5, Math.acos(R / (R + eye)) + 0.12)); if (!this.stone) this.stone = K.relief(this.land);
     var c0 = S < 3 && this.nearW[0]; if (c0 && c0.clear) { var q = this._flat(c0.d); U.uPlaza.value.set(q.x, q.z, c0.clear, c0.sand ? 1 : 0); } else U.uPlaza.value.z = 0;
     this.wonders.forEach(function (w) {
       if (!w.make && !w.wall) return; var show = S < 3 ? w.off < 45000 || angleTo(w.d, p) * R < 45000 : w.d[0] * p[0] + w.d[1] * p[1] + w.d[2] * p[2] > reach && !w.quiet; if (w.land && blend <= 0) show = false; if (self.age.gone > 0.98 || !self._has(w)) show = false; if (!show) { if (w.mesh) w.mesh.visible = false; return; }

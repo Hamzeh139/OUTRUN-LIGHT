@@ -81,6 +81,7 @@
     }
     // It turns round, walks to you, and there is only one of you.
     function finale(rdt) {
+      self.ending = end < 8.9;
       var was = end; end += rdt; if (was === 0) api.say('saga', { kind: 'home' });
       if (was < 2.6 && end >= 2.6) { self.mark('home'); self.had.home = true; now = next(); self.glow = 1; if (!api.reduced()) fx.flash = Math.max(fx.flash, 0.35); api.epic.boom(me.x, me.y + 1, me.z, 0.5, 60, 1.6, '#FFD27A'); fx.shake(0.3); fx.fovV += 90;
         for (var i = 0; i < 90 * fx.lite; i++) api.ride(rnd(-1, 1), rnd(0.2, 2.2), rnd(-1, 1), rnd(-12, 12), rnd(2, 18), rnd(-12, 12), rnd(0.8, 2.4), rnd(0.05, 0.16), [2.2, 1.5, 0.6], 0.9, 3, 1, 0.6); }

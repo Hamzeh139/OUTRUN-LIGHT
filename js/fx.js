@@ -192,12 +192,14 @@
     var o = { type: T.HalfFloatType, samples: 4, depthBuffer: true }; this.rt = new T.WebGLRenderTarget(4, 4, o); this.rtB = new T.WebGLRenderTarget(4, 4, o);
     var U = this.pU = { tD: { value: null }, uAsp: { value: 1 }, uVP: { value: new T.Vector2(0.5, 0.5) }, uRun: { value: new T.Vector2(0.5, 0.3) }, uBlur: { value: 0 }, uFr: { value: 0 }, uVig: { value: 0.2 }, uDrain: { value: 0 }, uFlash: { value: 0 }, uShock: { value: new T.Vector4(0.5, 0.5, 0, 0) }, uSuck: { value: 0 }, uTint: { value: new T.Vector4(1, 0.5, 0.1, 0) }, uCrush: { value: 0 },
       // uBl: strength of the glow, the shafts of light, the lens and the film grain. uSunP: where the Sun is on the screen, and how directly you look at it.
-      tB: { value: null }, tW: { value: null }, tR: { value: null }, uBl: { value: new T.Vector4(0, 0, 0, 0) }, uSunP: { value: new T.Vector3(0.5, 0.5, 0) }, uSunK: { value: new T.Color('#FFF0CC') }, uGrade: { value: new T.Vector2(0, 0) }, uTm: { value: 0 }, uLens: { value: 0 } };
+      tB: { value: null }, tW: { value: null }, tR: { value: null }, uBl: { value: new T.Vector4(0, 0, 0, 0) }, uSunP: { value: new T.Vector3(0.5, 0.5, 0) }, uSunK: { value: new T.Color('#FFF0CC') }, uGrade: { value: new T.Vector2(0, 0) }, uTm: { value: 0 }, uLens: { value: 0 },
+      // uAura: where the runner is on the screen, one over the distance, and how much the picture bends round them. uImp: a frame of pure ink: which of three, and a number to draw it by
+      uAura: { value: new T.Vector4(0.5, 0.5, 0.2, 0) }, uImp: { value: new T.Vector2(0, 0) }, uInk: { value: 0 } };      // uInk: how much of the world's colour has drained away
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: [
         'precision highp float; varying vec2 vU; uniform sampler2D tD; uniform float uAsp,uBlur,uFr,uVig,uDrain,uFlash,uSuck,uCrush; uniform vec2 uVP,uRun; uniform vec4 uShock,uTint;',
-        'uniform sampler2D tB,tR,tW; uniform vec4 uBl; uniform vec3 uSunP,uSunK; uniform vec2 uGrade; uniform float uTm,uLens;',
+        'uniform sampler2D tB,tR,tW; uniform vec4 uBl; uniform vec3 uSunP,uSunK; uniform vec2 uGrade; uniform float uTm,uLens; uniform vec4 uAura; uniform vec2 uImp; uniform float uInk;',
         'float gh(vec2 p,vec2 c,float r,float s){ return smoothstep(r,r*s,length(p-c)); }',
         'float seg(vec2 p,vec2 a,vec2 b){ vec2 q=b-a; float t=clamp(dot(p-a,q)/max(dot(q,q),1e-5),0.,1.); return length(p-a-q*t); }',
         'float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }',
@@ -206,6 +208,8 @@
         ' if(uSuck>.001+vU.x*1e-9){ vec2 d=vU-uRun; u=vU+d*uSuck*.22*smoothstep(0.,.6,length(d*A)); }',
         // rain on the lens: drops that bend the picture, hang a while, and are blown outwards from where you are heading
         ' float gl=0.; if(uLens>.01+vU.x*1e-9){ vec2 of=vec2(0.); for(int i=0;i<3;i++){ float s=i==0?11.:i==1?19.:33., fi=float(i); vec2 p=vU*A*s+fi*7.3; float sl=uTm*(.10+.05*fi); p.y+=i==2?0.:sl; vec2 id=floor(p), f=fract(p)-.5; float h=hs(id+fi*13.), a=fract(h*41.+uTm*(.05+.10*fract(h*7.))); if(h<.66+.30*(1.-uLens)) continue; vec2 o=(vec2(fract(h*17.),fract(h*29.))-.5)*.5; vec2 dd=f-o; dd.y*=i==2?1.:.72+.28*step(0.,-dd.y); float r=(i==2?.20:.26)*(.5+.5*fract(h*53.))*smoothstep(0.,.06,a)*smoothstep(1.,.75,a), l=length(dd); float dp=smoothstep(r,r*.15,l)*step(.01,r); of+=dd*dp*(2.1/s); gl+=dp*smoothstep(.0,.8,(dd.y+dd.x*.4)/max(r,.01))*.10; } u=clamp(u-of*uLens,.001,.999); }',
+        // something heavy stands there: the picture sags towards it and shivers
+        ' if(uAura.w>.003+vU.x*1e-9){ vec2 d=(u-uAura.xy)*A; float l=length(d), r=l/max(uAura.z*1.9,.01), f=exp(-r*r*.75), rip=sin(r*15.-uTm*4.2)*.5+sin(r*27.+atan(d.y,d.x)*5.-uTm*7.)*.28; u=clamp(u-d/max(l,1e-4)/A*(rip*.0060*smoothstep(.35,.8,r)-.034*r*exp(-r*1.5))*f*min(uAura.w,1.6),.001,.999); }',
         // the lane from the runner to the horizon always stays sharp
         ' float m=smoothstep(.13,.75,seg(vU*A,uRun*A,uVP*A)); vec2 dir=(uVP-u)*m*uBlur; float j=hs(gl_FragCoord.xy)-.5; vec3 c=vec3(0.); vec2 fr=(u-uVP)*uFr*m*.02;',
         ' if(uBlur+uFr>.002+vU.x*1e-9){ float n=0.; for(int i=0;i<10;i++){ float t=(float(i)+.5+j*.9)/10.; vec2 q=clamp(u+dir*t*.32,.001,.999); c+=vec3(texture2D(tD,clamp(q+fr,.001,.999)).r,texture2D(tD,q).g,texture2D(tD,clamp(q-fr,.001,.999)).b); n+=1.; } c/=n; } else c=texture2D(tD,clamp(u,.001,.999)).rgb;',
@@ -218,6 +222,10 @@
         ' { vec3 h=max(c-.78,0.); c=min(c,.78)+.22*(1.-exp(-h*2.6)); float lm=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(lm),c,1.+uGrade.x); c=mix(c,c*c*(3.-2.*c),uGrade.y); c*=mix(vec3(1.),mix(vec3(.93,.98,1.07),vec3(1.03,1.,.97),smoothstep(.03,.5,lm)),uGrade.y*2.); c=max(c,0.); }',
         ' float l=dot(c,vec3(.2126,.7152,.0722)); float bw=mix(l,smoothstep(.02,.62,l),uCrush); c=mix(c,vec3(bw),uDrain);',
         ' vec2 e=(vU-.5)*vec2(min(uAsp,1.25),1.); float v=smoothstep(.36,.95,length(e)); c*=1.-v*uVig; c=mix(c,uTint.rgb,smoothstep(.38,.85,length(e))*uTint.a);',
+        // all colour drains out of the world except the red, and shadows fan out from where the runner stands
+        ' if(uInk>.003+vU.x*1e-9){ float k=min(uInk,1.), red=max(smoothstep(.03,.22,c.r-max(c.g,c.b)),smoothstep(.90,.975,min(c.r,min(c.g,c.b)))), g=dot(c,vec3(.30,.50,.20)); vec3 dr=vec3(.52,.40,.50)*(g*g*.55+g*.12); c=mix(c,mix(dr,c,red),k*.93); vec2 d=(vU-uAura.xy)*A; float an=atan(d.y,d.x), fan=(.5+.5*sin(an*5.+uTm*.23+1.3*sin(an*3.-uTm*.11)))*(.5+.5*sin(an*11.-uTm*.31)); c*=1.-k*(.55*fan*smoothstep(.10,.6,length(d))+.50*smoothstep(.24,.80,length(e)))*(1.-.6*red); }',
+        // impact frames: paper white, blood on black, and back
+        ' if(uImp.x>.5+vU.x*1e-9){ vec2 d=(vU-uAura.xy)*A; float q=floor(atan(d.y,d.x)*30.), h=hs(vec2(q,uImp.y)), ln=step(.52,h)*smoothstep(.10+.22*hs(vec2(q,uImp.y+3.)),.62,length(d)); float k=dot(c,vec3(.45,.40,.15)), b=step(.10,k+.05*(hs(floor(vU*A*260.)+uImp.y)-.5)); vec3 pa=uImp.x<1.5?vec3(.93,.90,.86):uImp.x<2.5?vec3(.012,.0,.006):vec3(.62,.02,.025), nk=uImp.x<1.5?vec3(.01,.0,.005):uImp.x<2.5?vec3(.86,.04,.035):vec3(.01,.0,.005); c=mix(pa,nk,max(b*(1.-ln),ln*(uImp.x<2.5&&uImp.x>1.5?.55:1.))); }',
         ' c=mix(c,vec3(1.),uFlash); c+=(j)/255.+(hs(gl_FragCoord.xy+fract(uTm)*317.)-.5)*uBl.w*(.35+sqrt(max(0.,dot(c,vec3(.3333))))); gl_FragColor=vec4(max(c,0.),1.);',
         ' #include <colorspace_fragment>', '}'].join('\n')
     })); this.quad.frustumCulled = false;

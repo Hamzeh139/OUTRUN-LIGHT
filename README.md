@@ -30,7 +30,7 @@ Your progress is saved in the browser you play in.
 | Brake | Hold `S` | Hold LT | Pull the stick down |
 | Jump, and again in the air | `Space` | A | Jump |
 | Slow time | Hold `Q` | Hold LB | Hold Focus |
-| Slam down from the air | `C` | B | – |
+| Slam down from the air, or gather your power on the ground | `C` | B | Stand still |
 | Set down a time door | `F` | X | Place door |
 | Pause and menu | `P` or `Esc` | Start | Pause button |
 | World map, on the real Earth | `Tab` | In the menu | In the menu |
@@ -45,10 +45,11 @@ If the flashes, blur or shaking are too much, turn on **Reduce effects** in the 
 - **Run on the real Earth:** open the menu, choose Travel, and pick a city or one of 24 landmarks. The planet is true size, 40,075 km around.
 - **Travel to the future:** run near light speed on the real Earth. The world's clock races ahead of yours, and the planet ages around you.
 - **Travel to the past:** find 10 light shards, go beyond light on the real Earth, and hold jump. The years run backwards, as far as the last dinosaurs.
+- **Gather your power:** stand perfectly still, or press `C` on the ground. Wait for the silence, or hold it in and let your first step carry it.
 - **Outrun a thunderstorm:** one rolls in now and then, or call it from the menu under Feats. Its thunder travels at the speed of sound, so a fast runner never hears it. Break the sound barrier underneath and the sky opens.
 - **Build a time machine:** set down one time door, carry the second near light speed, then set that down too.
 
-There are also 64 light shards, 8 sprints, 38 feats, new looks to unlock, and a notebook with 55 pages of physics.
+There are also 64 light shards, 8 sprints, 39 feats, new looks to unlock, and a notebook with 55 pages of physics.
 
 ## The physics
 

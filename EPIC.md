@@ -163,3 +163,19 @@ The game used to be a set of worlds with a cut between them. Now it is one run, 
 - **Wet streets** mirror a town that is worked out, not looked up: the reflected ray is followed to the row of houses across the road (`olCity` in `js/shade.js`).
 - New sounds: `storm`, `zap`, `thunder`, `charged`, `shatter`, `alarm`, `whoosh`, `ignite`, and a loop for the rain.
 - Tests: `test/storm.test.js`.
+
+## The living Earth
+
+- **Landmarks.** `js/relief.js` holds what they are made of: stone courses, iron lattice you can see through, arches, church windows, glass, copper, gold, water. `K.as(kind, a, b, parts)` says which. `js/wonders.js` holds their shapes; `limb`, `mast`, `robe`, `bulb` and `star` make the harder ones. After dark they are lit from below.
+- **Streets.** `js/life.js` (`OL.debug.life`). Every town has a street every 64 metres, so nothing is kept in memory: a car is a number. On green, all cars on a street drive exactly two blocks and stop at the next light, so they can never meet. They are also in `land.cars`, which is how the runner hits them.
+- **Arriving.** `life.arrive(place, first)`: the camera swings round, the name fills the sky, and the first time `land.dusk` brings an early evening for the fireworks.
+- **Walls are drawn twice.** First only their distance (`bFront` in `js/land.js`), then each pixel once, for the wall in front. In New York that took a frame from 22 to 13 ms.
+- Tests: `test/life.test.js`.
+
+## The menacing aura
+
+- `js/aura.js` (`OL.debug.aura`). It gathers by itself after four and a half seconds of standing perfectly still (not while you look around or arrive somewhere), or at once with the slam button. Phases: `gather`, `silence`, `loose`. Held in until the first step, it goes into that step.
+- Flames and letters are drawn twelve times a second, like an animated film. The letter is drawn stroke by stroke on a canvas, so it needs no Japanese font.
+- What others read: `land.menace` (the light), `land.storm.press` (trees), `runner.press` (scarf) and `runner.menU` (the dark figure), `uInk`, `uAura` and `uImp` in the last pass of `js/fx.js` (colour, bending, impact frames), `uCrkC` (dark cracks in the ground).
+- Three impact frames, once. Reduced effects: none, and no bending or shaking. Sounds: `menace` with a phase, `heartbeat`, `crackle`, and a loop.
+- Tests: `test/aura.test.js`.
