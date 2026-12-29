@@ -32,6 +32,19 @@
     wheel: set(pose(), [HY, 0.94, SP, 0.72, NP, -0.62, LS, -1.55, LSR, 0.42, LE, 0.12, RS, -1.55, RSR, 0.42, RE, 0.12])
   };
 
+  P.drift = set(pose(), [HY, 0.6, HP, 0.1, SP, 0.52, SR, 0.3, NP, -0.4, NYAW, 0.35, LS, 0.25, LSR, 1.15, LE, 0.05, RS, -1.0, RSR, 0.95, RE, 0.35, LH, 1.3, LHR, 0.15, LK, 1.85, LA, 0.2, RH, 0.3, RHR, 0.95, RK, 0.15]);   // turning left: the left hand skims the ground, the right leg holds the line
+  P.wall = set(pose(), [HY, 0.94, SP, 0.35, NP, -0.25, NR, 0.45, LS, 0.35, LSR, 1.0, LE, 0.1, RS, -0.7, RSR, 0.7, RE, 0.9]);
+  P.kick = set(pose(), [HY, 0.98, SP, 0.25, NP, -0.3, LS, 1.9, LSR, 0.5, LE, 0.4, RS, -1.2, RSR, 0.7, RE, 0.3, LH, 1.75, LK, 2.0, RH, -0.55, RK, 0.05, RA, -0.6]);
+  // the hard stop: sideways, wide and low, one hand flat on the ground, the other flung up behind, the head down
+  P.plant = set(pose(), [HY, 0.50, HP, 0.12, HYAW, -0.55, SP, 0.74, SYAW, 0.20, SR, 0.10, NP, 0.05, NYAW, 0.35, LS, 1.25, LSR, 0.30, LE, 0.02, RS, -2.0, RSR, 0.75, RE, 0.25, LH, 1.62, LHR, 0.30, LK, 1.95, LA, 0.1, RH, 0.12, RHR, 1.02, RK, 0.05, RA, 0.05]);
+  // Inferno: torn forward, claws out. Sovereign: upright and in no hurry, arms low and open. From Divine on nobody runs any more: one knee up, the arms trailing, carried
+  P.claw = set(pose(), [HY, 0.86, SP, 1.02, NP, -0.86, LS, -1.25, LSR, 0.95, LE, 0.55, RS, -1.25, RSR, 0.95, RE, 0.55]);
+  P.lofty = set(pose(), [HY, 0.97, SP, 0.14, NP, -0.02, LS, -0.42, LSR, 0.62, LE, 0.30, RS, -0.42, RSR, 0.62, RE, 0.30]);
+  P.hover = set(pose(), [HY, 1.12, HP, -0.10, SP, 0.20, NP, -0.22, LS, -0.75, LSR, 0.70, LE, 0.18, RS, -0.75, RSR, 0.70, RE, 0.18, LH, 0.95, LHR, 0.06, LK, 1.35, LA, -0.35, RH, -0.30, RHR, 0.05, RK, 0.30, RA, -0.65]);
+  P.dash = set(pose(), [HY, 0.98, SP, 0.25, NP, -0.75, LS, -0.9, LSR, 0.35, LE, 0.05, RS, -0.9, RSR, 0.35, RE, 0.05, LH, 0.1, LK, 0.25, LA, -0.5, RH, -0.25, RK, 0.6, RA, -0.6]);
+  function flip(p) { var q = pose(); q.set(p); [[LS, RS], [LSR, RSR], [LE, RE], [LH, RH], [LHR, RHR], [LK, RK], [LA, RA]].forEach(function (a) { q[a[0]] = p[a[1]]; q[a[1]] = p[a[0]]; }); [HYAW, HR, SYAW, SR, NYAW, NR].forEach(function (i) { q[i] = -p[i]; }); return q; }
+  P.driftR = flip(P.drift); P.wallR = flip(P.wall);
+
   // Two-bone leg: where should thigh and knee be to put the ankle (fwd, down) from the hip?
   var ik = [0, 0];
   function solve(fwd, down) {
@@ -71,14 +84,15 @@
     this.onStep = null; this.lastFoot = -1;
     this.footPos = [new T.Vector3(), new T.Vector3()]; this.neckPos = new T.Vector3();
 
+    this.divU = { value: 0 }; this.plant = this.bow = this.susp = this.hover = this.lofty = this.claw = this.echo = this.ghostX = 0; this.ghostGap = 0.34;      // the stages of power and the hard stop, see js/power.js
     this.menU = { value: 0 }; this.press = 0;      // how much of the menacing aura is on the runner, see js/aura.js
     this.rimU = { value: 0 }; this.rimC = { value: new T.Color('#FF7A1A') };
     this.mat = K.mat({ transparent: true }, false, 0.3);          // drawn after the afterimages, so the body stays crisp
     var obc = this.mat.onBeforeCompile;
     this.mat.onBeforeCompile = function (sh) {
-      obc(sh); if (K.sunFall) K.sunFall(sh, 'olSunStill'); sh.uniforms.uMen = self.menU; sh.uniforms.uRim = self.rimU; sh.uniforms.uRimC = self.rimC;
-      sh.fragmentShader = 'uniform float uRim,uMen; uniform vec3 uRimC;' + (K.SUN ? 'uniform vec3 uSkyT;' : '') + '\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
-        'if (uMen > 0.004) { float ndv = abs(dot(normalize(normal), normalize(vViewPosition))); outgoingLight *= mix(1.0, 0.030, uMen); outgoingLight += vec3(1.55, 0.06, 0.04) * pow(1.0 - ndv, 3.2) * uMen; } float olm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (olm > 0.62) outgoingLight *= (0.62 + 0.26 * (1.0 - exp(-(olm - 0.62) * 1.5))) / olm;' + (K.SUN ? ' outgoingLight += uSkyT * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0) * 0.22;' : '') + ' float olr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6); outgoingLight = mix(outgoingLight, uRimC, clamp(olr * uRim, 0.0, 0.95));\n#include <opaque_fragment>');
+      obc(sh); if (K.sunFall) K.sunFall(sh, 'olSunStill'); sh.uniforms.uMen = self.menU; sh.uniforms.uDiv = self.divU; sh.uniforms.uRim = self.rimU; sh.uniforms.uRimC = self.rimC;
+      sh.fragmentShader = 'uniform float uRim,uMen,uDiv; uniform vec3 uRimC;' + (K.SUN ? 'uniform vec3 uSkyT;' : '') + '\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+        'if (uMen > 0.004) { float ndv = abs(dot(normalize(normal), normalize(vViewPosition))); outgoingLight *= mix(1.0, 0.030, uMen); outgoingLight += vec3(1.55, 0.06, 0.04) * pow(1.0 - ndv, 3.2) * uMen; } float olm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (olm > 0.62) outgoingLight *= (0.62 + 0.26 * (1.0 - exp(-(olm - 0.62) * 1.5))) / olm;' + (K.SUN ? ' outgoingLight += uSkyT * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0) * 0.22;' : '') + ' float olr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6); outgoingLight = mix(outgoingLight, uRimC, clamp(olr * uRim, 0.0, 0.95)); outgoingLight = mix(outgoingLight, vec3(1.18, 1.04, 0.80) * (0.62 + 0.75 * olr), uDiv);\n#include <opaque_fragment>');
     };
     this.mat.customProgramCacheKey = function () { return 'olrunner'; };
     this.inkMat = K.mat({ vertexColors: false, color: INK, side: T.BackSide, transparent: true }, true);
@@ -182,11 +196,11 @@
       for (k = 0; k < GH; k++) {
         var src = (((this.hi - (k + 1) * 4) % HIST + HIST) % HIST * n + i) * 16, off = k * 16;
         for (j = 0; j < 16; j++) arr[off + j] = this.hist[src + j];
-        arr[off + 14] += (k + 1) * 0.34;                   // they stream back
+        arr[off + 14] += (k + 1) * this.ghostGap; if (this.ghostX) arr[off + 12] += (k % 2 ? 1 : -1) * (1 + (k >> 1)) * this.ghostX;                   // they stream back
       }
       im.instanceMatrix.needsUpdate = true;
     }
-    if (on) { for (k = 0; k < GH; k++) this.ghostA.array[k] = amt * 0.5 * Math.pow(0.72, k); this.ghostA.needsUpdate = true; }
+    if (on) { for (k = 0; k < GH; k++) this.ghostA.array[k] = amt * (0.5 + 0.35 * this.echo) * Math.pow(0.72 + 0.1 * this.echo, k); this.ghostA.needsUpdate = true; }
   };
 
   // ------------------------------------------------- scarf: two verlet tails
@@ -281,6 +295,8 @@
     this.jumpKind = kinds[this.jumps++ % kinds.length]; this.settle = 0; this.sq = 0.8; this.sqV = 5.5;
   };
   /** Down on one knee, one fist to the ground, for a moment. */
+  /** A short pose laid over whatever else is going on: kick, dash or land. */
+  R.act = function (kind, sec) { this.mv = { k: kind, t: 0, d: sec }; };
   R.hero = function (sec) { this.heroT = sec; };
   R.land = function (k) { this.sqV -= 5 + 4 * k; this.settle = 0.05; };
   R.slide = function (v) { this.slideKind = v < 300 ? 0 : this.slides++ % 3 === 2 ? 0 : 1; this.settle = 0; };
@@ -358,13 +374,14 @@
     if (strolling > 0) mix(tg, this._walk(this.tmp2 = this.tmp2 || pose(), u), strolling);
     if (still > 0) mix(tg, this._stand(), still);
     if (still > 0 && this.menU.value > 0.02) { var am = this.am = this.am || pose(); am.fill(0); am[HY] = 0.965; am[SP] = 0.05; am[NP] = 0.24; am[LS] = -0.05; am[RS] = -0.05; am[LSR] = am[RSR] = 0.30; am[LE] = am[RE] = 0.42; am[LHR] = am[RHR] = 0.13; am[LK] = am[RK] = 0.05; mix(tg, am, smooth(0.05, 0.6, this.menU.value) * still); }        // not a muscle moves
-    mix(tg, P.wheel, wheel);
+    mix(tg, P.wheel, wheel); if (this.claw > 0.01) mix(tg, P.claw, this.claw * wheel); if (this.lofty > 0.01) mix(tg, P.lofty, this.lofty * wheel);
     if (wheel > 0) { tg[HY] += Math.sin(this.time * 40) * 0.012 * wheel; tg[LSR] += Math.sin(this.time * 31) * 0.05 * wheel; tg[RSR] += Math.cos(this.time * 33) * 0.05 * wheel; }
 
     if (s.over > 0 && !menu) { // power pose, then a lower and angrier run
       mix(tg, P.fists, clamp(1.4 - this.overT * 5, 0, 1)); tg[HY] -= 0.08; tg[SP] += 0.18; tg[NP] -= 0.15; tg[LSR] += 0.2; tg[RSR] += 0.2;
     }
     var wheelShow = wheel;
+    if (this.hover > 0.01 && !air && !sliding) { var hv = this.hover * wheel; mix(tg, P.hover, hv); tg[HY] += Math.sin(this.time * 2.1) * 0.035 * hv; tg[LSR] += Math.sin(this.time * 1.7) * 0.06 * hv; tg[RSR] += Math.sin(this.time * 1.9 + 1) * 0.06 * hv; wheelShow *= 1 - smooth(0.2, 0.7, this.hover); }
     if (air) {
       var k = this.slamK = s.slam ? 1 : clamp(s.jumpT / s.jumpDur, 0, 1), up = smooth(0.0, 0.12, k) * (1 - smooth(0.82, 1, k) * 0.75);
       var pz = this.jumpKind === 0 ? P.hurdle : this.jumpKind === 1 ? P.tuck : P.cork;
@@ -387,11 +404,18 @@
       var hw = 1 - smooth(0.45, 0.85, this.hitT); mix(tg, P.stagger, hw * 0.85); wheelShow *= 1 - hw;
       tg[LS] = lerp(tg[LS], Math.sin(this.time * 19) * 2.4 + 0.6, hw); tg[RS] = lerp(tg[RS], Math.cos(this.time * 19) * 2.4 + 0.6, hw); roll += Math.sin(this.hitT * 17) * 0.24 * hw; tg[HY] += Math.sin(this.hitT * 12) * 0.05 * hw;
     }
+    if (s.drift) { mix(tg, s.drift > 0 ? P.drift : P.driftR, Math.min(1, Math.abs(s.drift)) * (air ? 0 : 1)); wheelShow *= 1 - Math.abs(s.drift); rate = Math.max(rate, 24); }
+    if (s.wall) { // the legs keep running, the near hand feels along the wall
+      var wp = s.wall > 0 ? P.wall : P.wallR; tg[SP] = wp[SP]; tg[NP] = wp[NP]; tg[NR] = wp[NR]; if (s.wall > 0) { tg[LS] = wp[LS]; tg[LSR] = wp[LSR]; tg[LE] = wp[LE]; tg[RSR] = wp[RSR]; } else { tg[RS] = wp[RS]; tg[RSR] = wp[RSR]; tg[RE] = wp[RE]; tg[LSR] = wp[LSR]; } }
+    if (still > 0.5 && !air && (s.gl || s.gr)) { // both feet find the ground, whatever the slope
+      var gl = clamp(s.gl, -0.3, 0.3), gr = clamp(s.gr, -0.3, 0.3); tg[HY] += Math.min(gl, gr, 0) * still; solve(0.02, tg[HY] - ANKLE - gl); tg[LH] = lerp(tg[LH], ik[0], still); tg[LK] = lerp(tg[LK], ik[1], still); solve(0.02, tg[HY] - ANKLE - gr); tg[RH] = lerp(tg[RH], ik[0], still); tg[RK] = lerp(tg[RK], ik[1], still); }
+    if (this.mv && !this.dead) { var M = this.mv; M.t += sdt; var mw = smooth(0, 0.05, M.t) * (1 - smooth(M.d * 0.55, M.d, M.t)); if (M.t >= M.d) this.mv = null; else if (M.k === 'land' ? !air : air) { mix(tg, M.k === 'land' ? P.hero : P[M.k], mw); wheelShow *= 1 - mw; rate = Math.max(rate, 48); if (M.k !== 'land') { roll *= 1 - mw; pitch = pitch * (1 - mw) - (M.k === 'dash' ? 1.05 : 0) * mw; } } }
     if (this.hold > 0) { // frozen stride, one foot over the ground
       var H = this.tmp; H.fill(0); H[HY] = 0.93 - 0.05 * (1 - this.foot); solve(0.46, H[HY] - 0.03 - ANKLE - 0.26 * this.foot); H[LH] = ik[0]; H[LK] = ik[1]; H[LA] = 0.22 - ik[0] + ik[1]; solve(-0.52, H[HY] - 0.62); H[RH] = ik[0]; H[RK] = ik[1]; H[RA] = -0.6;
       H[SP] = 0.42; H[NP] = -0.4; H[SYAW] = 0.42; H[HYAW] = -0.2; H[LS] = -1.2; H[LE] = 1.35; H[RS] = 1.15; H[RE] = 1.55; H[LSR] = H[RSR] = 0.25;
       mix(tg, H, smooth(0, 0.8, this.hold)); rate = 60;
     }
+    if (this.plant > 0 && !air && !menu) { mix(tg, P.plant, this.plant); wheelShow *= 1 - this.plant; rate = Math.max(rate, 40 * this.plant); yaw *= 1 - this.plant; } if (this.bow > 0 && still > 0.3 && !air) { tg[NP] += 0.52 * this.bow * (1 - this.plant) * still; tg[SP] += 0.16 * this.bow * (1 - this.plant) * still; tg[NYAW] *= 1 - this.bow; tg[LSR] += 0.12 * this.bow * (1 - this.plant); tg[RSR] += 0.12 * this.bow * (1 - this.plant); if (this.plant < 0.3) rate = Math.min(rate, 5); }       // the head comes up last, and slowly
     if (this.heroT > 0) { this.heroT -= sdt; if (!air && !menu) { mix(tg, P.hero, (1 - smooth(60, 260, v)) * smooth(0, 0.18, this.heroT)); rate = 45; } }
     if (menu) this._idle(tg);
     if (this.dead) { // tumble, bounce, flop, then up again and ready
@@ -443,12 +467,13 @@
     var sh = 1 - clamp(y / 3.2, 0, 0.7); this.shadow.position.x = x; this.shadow.scale.set(sh * (sliding ? 1.5 : 1), sh * (sliding ? 1.7 : 1.1), 1); this.shadow.material.opacity = 0.38 * sh;
 
     this.smear = Math.max(0, this.smear - sdt * 3.6);
-    this._updateGhosts(sdt, Math.max(smooth(L.LIGHT * 0.07, L.LIGHT * 0.12, v) * (1 - this.hold) * (menu || this.dead ? 0 : 1), this.smear * 0.8));
+    this._updateGhosts(sdt, Math.max(smooth(L.LIGHT * 0.07, L.LIGHT * 0.12, v) * (1 - this.hold) * (menu || this.dead ? 0 : 1), this.smear * 0.8, this.echo));
 
     // scarf, always at the same step
     var fl2 = menu || opt.end ? 0.12 : f, len = 1 + 5.0 * Math.pow(fl2, 0.8) + (s.over > 0 ? 0.6 : 0);
     this.sLen += (len - this.sLen) * Math.min(1, rdt * 2);
-    this.sAcc = Math.min(this.sAcc + sdt, 0.05);
+    this.sAcc = Math.min(this.sAcc + sdt * (1 - 0.86 * this.susp), 0.05);      // after a hard stop the cloth hangs in the air as if it had forgotten to fall
+
     var wind = this.dead ? Math.max(0, 14 - this.deadT * 16) : opt.end ? 3 : s.wind !== undefined ? s.wind : 15 + 75 * fl2;
     while (this.sAcc >= 1 / 120) { this.sAcc -= 1 / 120; this._stepScarf(1 / 120, this.dead ? 0 : fl2, wind); }
     this._drawScarf(fl2);

@@ -32,7 +32,7 @@
     // headlights on the road
     var beam = many(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.ShaderMaterial({ uniforms: { uA: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'precision highp float; varying vec2 v; uniform float uA; void main(){ float x=abs(v.x-.5)*2., y=v.y; float w=mix(.35,1.,y); float a=smoothstep(w,w*.2,x)*smoothstep(0.,.10,y)*pow(1.-y,1.5); gl_FragColor=vec4(vec3(1.,.90,.66)*a*uA,1.); }' }), MOVE); beam.renderOrder = -1;
     var TREES = 190, trees = many(land.streetTree, land.leafM, TREES), POSTS = 110, posts = many(K.merge([part(cyl(0.07, 0.11, 6.6, 7), '#2B3238', [0, 3.3, 0]), part(box(0.09, 0.09, 2.3), '#2B3238', [0, 6.5, -1.1]), part(box(0.34, 0.12, 0.75), '#2B3238', [0, 6.5, -2.2])]), lit, POSTS), heads = many(part(box(0.28, 0.07, 0.62), '#FFFFFF', [0, 6.42, -2.2]).g, new T.MeshBasicMaterial({ color: '#FFD9A0' }), POSTS); heads.material.color.multiplyScalar(2.2);
-    var SIGNS = 200, signs = many(K.merge([part(cyl(0.06, 0.08, 4.2, 6), '#2B3238', [0, 2.1, 0]), part(box(0.34, 0.98, 0.3), '#14141A', [0, 4.2, 0])]), lit, SIGNS), eyes_ = many(new T.CircleGeometry(0.115, 10).translate(0, 0, -0.17).rotateY(0), new T.MeshBasicMaterial({ side: T.DoubleSide }), SIGNS); for (i = 0; i < SIGNS; i++) eyes_.setColorAt(i, PAINT[0]);
+    var SIGNS = 200, signs = many(K.merge([part(cyl(0.06, 0.08, 4.2, 6), '#2B3238', [0, 2.1, 0]), part(box(0.34, 0.98, 0.3), '#14141A', [0, 4.2, 0])]), lit, SIGNS), eyes_ = many(new T.CircleGeometry(0.115, 10).translate(0, 0, -0.17).rotateY(0), new T.MeshBasicMaterial({ side: T.DoubleSide }), SIGNS); for (i = 0; i < SIGNS; i++) eyes_.setColorAt(i, PAINT[0]); var FULL = new T.Color(1, 1, 1), dimmed = false; for (i = 0; i < POSTS; i++) heads.setColorAt(i, FULL);
     var FOLK = 180, folk = null;
 
     // --------------------------------------------------------------------------------------------- where the streets are
@@ -97,13 +97,20 @@
       for (var n = 0; n < signs.count; n++) { var s = at[n] ? ew : ns; for (var j = 0; j < 16; j++) o[n * 16 + j] = e[n * 16 + j]; o[n * 16 + 13] += 4.2 + (1 - s) * 0.30; eyes_.setColorAt(n, _c.set(s === 2 ? '#1BFF6A' : s === 1 ? '#FFB020' : '#FF2A1E').multiplyScalar(1.9)); } eyes_.count = signs.count; eyes_.instanceMatrix.needsUpdate = true; eyes_.instanceColor.needsUpdate = true;
     }
 
+    /** Something powerful goes by, or stands there: the lamps near it stutter and sink. k: 0 to 1. Never all at once, and never faster than three times a second. */
+    function falter(k) {
+      if (k < 0.02 && !dimmed) return; dimmed = k >= 0.02; var e = heads.instanceMatrix.array, ox = heads.position.x, oz = heads.position.z, R = 16 + 62 * k, n = heads.count, low = 1, lit_ = 0; for (var h = 0; h < n; h++) {
+        var d = Math.hypot(e[h * 16 + 12] + ox, e[h * 16 + 14] + oz), near = clamp(1 - d / R, 0, 1), b = 1; if (dimmed && near > 0) { near = Math.min(1, near * 2.2) * Math.min(1, k * 1.5); var beat = hash(Math.floor(time * 5.5 + h * 0.37), h, 3, 1); b = 1 - near * (0.45 + 0.5 * smooth(0.35, 0.65, beat)); } if (b < 0.9) lit_++; low = Math.min(low, b); heads.setColorAt(h, _c.setScalar(b)); } heads.instanceColor.needsUpdate = true; self.dimmed = lit_; self.low = low;
+    }
+    self.dimmed = 0; self.low = 1;
+
     /** People on the pavements of the real Earth. (Kinetic City's own are in js/play.js.) They jump out of the way, and cheer. */
     function people() {
       if (!folk) { var men = api.play().folk; if (!men) return; folk = men.map(function (m) { var q = many(m.geometry, m.material, FOLK, true); return q; }); for (i = 0; i < FOLK; i++) folk[0].setColorAt(i, _c.setHSL(hash(i, 3, 1, 1), 0.25 + 0.5 * hash(i, 4, 1, 1), 0.35 + 0.4 * hash(i, 5, 1, 1))); }
       var n = 0; if (land.id === 'globe') { var N = globe.city.n, ci = Math.floor(C.x / STREET + N / 2), cj = Math.floor(C.z / STREET + N / 2), R = fx.lite < 0.7 ? 2 : 3;
         for (var b = -R; b <= R; b++) for (var a = -R; a <= R; a++) { var B = globe._block(ci + a, cj + b); if (!B) continue; var X0 = B.x - C.x, Z0 = B.z - C.z, y0 = B.base + 3; for (var h = 0; h < 5 && n < FOLK; h++) {
           var sd = Math.floor(hash(ci + a, cj + b, h, 9) * 1e6), dir = sd % 2 ? 1 : -1, s = mod(time * (1.0 + (sd % 7) * 0.13) * dir + sd * 0.37, 184), e = Math.floor(s / 46), o = s % 46 - 23, w = 22.6, x = e === 0 ? o : e === 1 ? w : e === 2 ? -o : -w, z = e === 0 ? -w : e === 1 ? o : e === 2 ? w : -o, ry = (e === 0 ? -PI / 2 : e === 1 ? PI : e === 2 ? PI / 2 : 0) + (dir < 0 ? PI : 0), X = X0 + x, Z = Z0 + z, D = Math.hypot(X, Z), sc = (me.v > 60 && D < 34) || (self.show && self.show.t < 9) ? 1 : 0;
-          var y = high(B.x + x, B.z + z) + (sc ? Math.abs(Math.sin(time * 9 + sd)) * 0.55 : Math.abs(Math.sin(time * 7 + sd)) * 0.05); if (sc) ry = Math.atan2(-X, -Z) + PI; if (y0 < -50 || (D < 9 && Math.hypot(X - api.camera.position.x, Z - api.camera.position.z) < 2.4)) continue; put(folk[0], n, X, y, Z, ry); folk[1].setMatrixAt(n, _m); n++; } } }
+          var y = high(B.x + x, B.z + z) + (sc ? Math.abs(Math.sin(time * 9 + sd)) * 0.55 : Math.abs(Math.sin(time * 7 + sd)) * 0.05); if (sc) ry = Math.atan2(-X, -Z) + PI; else { var aw = api.power ? api.power.awe : 0; if (aw > 0.25 && D < 10 + 16 * aw) { ry = Math.atan2(X, Z); var give = clamp((12 - D) * 0.35, 0, 2.6) * aw / (D || 1); X += X * give; Z += Z * give; self.awed = (self.awed || 0) + 1; } } if (y0 < -50 || (D < 9 && Math.hypot(X - api.camera.position.x, Z - api.camera.position.z) < 2.4)) continue; put(folk[0], n, X, y, Z, ry); folk[1].setMatrixAt(n, _m); n++; } } }
       self.folk = n; folk.forEach(function (m) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; });
     }
 
@@ -134,7 +141,7 @@
       time += sdt; if (time > 1e5) { time = 0; gone = {}; } smashed(); celebrate(dt, mx, mz); dusk(dt); var c = here(), i; if (!c) { if (was) { was = ''; key = ''; self.cars = self.folk = 0; all.forEach(function (m) { m.visible = false; }); if (folk) folk.forEach(function (m) { m.visible = false; }); for (i = 0; i < MOVE; i++) pool[i].near = false; } return; }
       if (was !== c.id) { was = c.id; key = ''; hs.clear(); gone = {}; }
       furniture(); lights(); var n = traffic(dt), P = still.cars; for (i = 0; i < P.length; i++) { var q = P[i]; put(cars, n + i, q[0] - C.x, q[1], q[2] - C.z, q[3]); cars.setColorAt(n + i, PAINT[q[4]]); } cars.count = n + P.length;
-      var dx = still.x - C.x, dz = still.z - C.z; [trees, posts, heads, signs, eyes_].forEach(function (m) { m.position.set(dx, 0, dz); }); heads.visible = posts.count > 0 && land.U.uNight.value > 0.18; eyes_.visible = signs.count > 0; [cars, buses, lamps, beam].forEach(function (m) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); people();
+      var dx = still.x - C.x, dz = still.z - C.z; [trees, posts, heads, signs, eyes_].forEach(function (m) { m.position.set(dx, 0, dz); }); heads.visible = posts.count > 0 && land.U.uNight.value > 0.18; eyes_.visible = signs.count > 0; [cars, buses, lamps, beam].forEach(function (m) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); falter(api.power && run ? api.power.awe : 0); people();
       // a near miss gets you the horn
       honk -= dt; if (honk <= 0 && run && me.v > 25 && !me.air) for (i = 0; i < MOVE; i++) { var h = pool[i]; if (!h.near) continue; var d = Math.hypot(land.wrap(h.x - me.x), land.wrap(h.z - me.z)); if (d < 6.5 && d > 2.8) { honk = rnd(1.2, 3); say('honk', { pan: clamp((h.x - me.x) * Math.cos(me.yaw) - (h.z - me.z) * Math.sin(me.yaw), -1, 1) }); break; } }
     };

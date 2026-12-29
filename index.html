@@ -28,16 +28,21 @@
     <div id="toast"><small id="toastA"></small><strong id="toastB"></strong><span id="toastC"></span></div>
     <div id="next"><small>Next to beat</small><strong id="nextName">Cyclist</strong><span id="nextSpeed"></span><p id="saga" hidden><small>The Long Run</small><b id="sagaDo"></b></p></div>
     <div id="speedo"><div class="slab"><div id="digits"></div><div id="units"><span id="unit">km/h</span></div></div></div>
+    <div id="charge" hidden><i id="chargeBar"></i></div>
     <div id="stageName"></div>
     <div id="grand"></div>
     <div id="card"><small>Now faster than</small><strong id="cardName"></strong><span id="cardSpeed"></span></div>
     <div id="hint"><kbd id="hintKey"></kbd><span id="hintText"></span></div>
+    <div id="inputs" hidden></div>
     <div id="stick"><i id="knob"></i></div>
   </div>
 
   <div id="pads">
     <button id="focusBtn" type="button">Focus</button>
     <button id="jumpBtn" type="button">Jump</button>
+    <button id="actBtn" type="button">Slide</button>
+    <button id="slamBtn" type="button">Slam</button>
+    <button id="againBtn" type="button">Again</button>
     <button id="doorBtn" type="button" hidden>Place door</button>
     <button id="goBtn" type="button">Accelerate</button>
   </div>
@@ -51,7 +56,7 @@
     <p class="lead">Walk anywhere. Hold to accelerate. There is no top speed.</p>
     <p class="go" id="goText">Press any key to start</p>
     <ul class="keys" id="keys">
-      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</li><li><kbd>Shift</kbd> hold to accelerate</li><li><kbd>Space</kbd> jump, twice in the air</li><li><kbd>Q</kbd> slow time</li><li><kbd>C</kbd> slam, or gather your power</li><li><kbd>Mouse</kbd> look around</li>
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</li><li><kbd>Shift</kbd> hold to accelerate</li><li><kbd>Space</kbd> jump, twice in the air</li><li><kbd>R</kbd> dash in the air, slide on the ground</li><li><kbd>Q</kbd> slow time</li><li><kbd>C</kbd> slam, or gather your power</li><li><kbd>Mouse</kbd> look around</li>
     </ul>
     <p class="keys touch">Left thumb to move, right thumb to look. Hold the red button to accelerate.</p>
   </section>
@@ -68,6 +73,8 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
 <script src="js/logic.js"></script>
+<script src="js/momentum.js"></script>
+<script src="js/power.js"></script>
 <script src="js/notebook.js"></script>
 <script src="js/world.js"></script>
 <script src="js/shade.js"></script>
@@ -95,6 +102,7 @@
 <script src="js/voyage.js"></script>
 <script src="js/saga.js"></script>
 <script src="js/play.js"></script>
+<script src="js/practice.js"></script>
 <script src="js/roam.js"></script>
 </body>
 </html>

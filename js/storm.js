@@ -59,9 +59,9 @@
     var hit = {};
     /** Lightning. x, z: metres from the runner. home: it strikes the runner. */
     self.strike = function (x, z, home) {
-      var b = bolts[turnB = 1 - turnB], p = home ? null : land.probe(me.x + x, me.z + z, hit, false), y = home ? me.y + 1.9 : Math.max(0, p.g), far = Math.hypot(x, z), top = Math.max(y + 260, 430), red = api.reduced();
-      draw(b, x + rnd(-90, 90), top, z + rnd(-90, 90), x, y, z); b.t = 0; b.x = b.z = 0; b.home = !!home; b.dim = red ? 0.35 : 1; b.m.visible = true; self.bolts++;
-      S.dir.set(x + 1e-3, Math.max(60, far * 0.55), z).normalize(); self.flash = { t: 0, k: (home ? 1 : lerp(1, 0.45, smooth(80, 1100, far))) * (red ? 0.22 : 1) };
+      var b = bolts[turnB = 1 - turnB], p = home ? null : land.probe(me.x + x, me.z + z, hit, false), y = home ? me.y + 1.9 : Math.max(0, p.g), far = Math.hypot(x, z), top = Math.max(y + 260, 430);
+      draw(b, x + rnd(-90, 90), top, z + rnd(-90, 90), x, y, z); b.t = 0; b.x = b.z = 0; b.home = !!home; b.m.visible = true; self.bolts++;
+      S.dir.set(x + 1e-3, Math.max(60, far * 0.55), z).normalize(); self.flash = { t: 0, k: (home ? 1 : lerp(1, 0.45, smooth(80, 1100, far))) };
       rings.push({ x: x, z: z, r: 0, t: 0, far: far, home: !!home });
       if (far < 420) { api.epic.boom(x, y + 1, z, 0.4, home ? 9 : 16, 0.5, '#BFD0FF'); for (var n = 0; n < 34 * fx.lite; n++) { var a = Math.random() * 2 * PI, s = rnd(4, 26); api.puff(me.x + x, y + 0.3, me.z + z, Math.cos(a) * s, rnd(3, 24), Math.sin(a) * s, rnd(0.4, 1.1), rnd(0.04, 0.13), n % 3 ? [2.2, 2.6, 4] : [4, 3, 1.4], 0.9, 16, 1, 0.8); } }
       if (far < 160) { fx.shake(0.55 * (1 - far / 200)); fx.fovV += 60; }
@@ -121,8 +121,8 @@
       }
 
       // the light of a bolt: a stroke, a gap, a second weaker one, and gone
-      if (self.flash) { var f = self.flash; f.t += dt; S.flash = f.k * (api.reduced() ? Math.exp(-f.t * 5) : f.t < 0.07 ? 1 : f.t < 0.13 ? 0.22 : 0.72 * Math.exp(-(f.t - 0.13) * 6.5)); if (f.t > 1) { self.flash = null; S.flash = 0; } }
-      bolts.forEach(function (b) { if (b.t > 0.6) { if (b.m.visible) b.m.visible = false; return; } b.t += dt; if (!b.home) { b.x -= mx; b.z -= mz; } b.u.uO.value.set(b.x, 0, b.z); b.u.uGrow.value = b.t / 0.045; b.u.uA.value = b.dim * (b.t < 0.09 ? 1 : b.t < 0.13 ? 0.3 : 0.8 * Math.exp(-(b.t - 0.13) * 8)); });
+      if (self.flash) { var f = self.flash; f.t += dt; S.flash = f.k * (!api.fxOn('Flash') ? 0.22 * Math.exp(-f.t * 5) : f.t < 0.07 ? 1 : f.t < 0.13 ? 0.22 : 0.72 * Math.exp(-(f.t - 0.13) * 6.5)); if (f.t > 1) { self.flash = null; S.flash = 0; } }
+      bolts.forEach(function (b) { if (b.t > 0.6) { if (b.m.visible) b.m.visible = false; return; } b.t += dt; if (!b.home) { b.x -= mx; b.z -= mz; } b.u.uO.value.set(b.x, 0, b.z); b.u.uGrow.value = b.t / 0.045; b.u.uA.value = (api.fxOn('Flash') ? 1 : 0.35) * (b.t < 0.09 ? 1 : b.t < 0.13 ? 0.3 : 0.8 * Math.exp(-(b.t - 0.13) * 8)); });
 
       // thunder: a ring growing at the speed of sound
       var mach = land.def.sound || L.MACH, m = mach / 3.6, speed = land.id === 'globe' ? Math.min(m / globe.S, 340) : m < 300 ? m : 300 * (1 + 1.1 * Math.log(m / 300)); self.outrun = 0;

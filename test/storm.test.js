@@ -101,3 +101,10 @@ test('the world answers: windows, walls, leaves, and the first step', options, (
     HEARD.length = 0; d.put(30, 62, 0, 30); drive({z:1}); d.sim(3); check(!heard('whoosh').length, 'quiet at a walk');
   });
 });
+
+test('reducing effects in the middle of a flash dims that flash at once', options, () => {
+  runPage((d, check) => {
+    const S = d.land.storm, W = d.storm; d.start(); d.bot(i => Object.assign(i, {x:0, z:0, go:false})); d.put(30, 62, 0, 0); d.sim(0.1); W.strike(0, -60); d.sim(1 / 60); check(S.flash > 0.8, 'bright: ' + S.flash);
+    document.getElementById('pauseBtn').click(); document.getElementById('tab-options').click(); document.querySelector('[aria-label="Reduce effects"]').click(); document.getElementById('resumeBtn').click(); d.sim(1 / 60); check(S.flash > 0 && S.flash < 0.3, 'dimmed on the next frame: ' + S.flash);
+  });
+});

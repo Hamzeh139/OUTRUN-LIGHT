@@ -114,7 +114,7 @@
   };
   /** From inside building k: a step of up to `step` metres towards its nearest wall, stopping just outside. */
   W.slip = function (x, z, k, step, out) {
-    if (this.id === 'globe') return this.globe.slip(x, z, k, step, out);
+    if (this.id === 'globe') return this.globe.slip(x, z, k, step, out); if (k >= 1e6 && this.extra) return this.extra.slip(x, z, k, step, out);
     var ox = wrap(x - (k % BN + 0.5) * BCELL), oz = wrap(z - (Math.floor(k / BN) + 0.5) * BCELL);
     var toX = this.bw[k] - Math.abs(ox) + 0.5, toZ = this.bd[k] - Math.abs(oz) + 0.5;
     out.x = out.z = 0;
@@ -177,7 +177,7 @@
       rampAt.call(this, k, _r); var a = (mx - _r.x) * _r.dx + (mz - _r.z) * _r.dz, b = Math.abs((mx - _r.x) * _r.dz + (mz - _r.z) * _r.dx);
       if (a > 0 && a < RL && b < RW) { out.kind = 2; out.along = a; g += RH * a / RL * (0.55 + 0.45 * a / RL); }
     }
-    out.g = g; return out;
+    out.g = g; if (this.extra && !ghost && this.id === 'earth') this.extra.probe(x, z, out); return out;
   };
 
   // --------------------------------------------------------------------- plants, rocks, lamps

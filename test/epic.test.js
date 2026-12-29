@@ -114,6 +114,15 @@ test('the falling star: smashed with the ordinary controls, ignored without harm
   });
 });
 
+test('the falling star: a wall between the two jumps does not cost you the catch', options, () => {
+  runPage((d, check) => {
+    const me = d.me, S = d.epic.star, until = (f, sec) => { let n = 0; while (!f() && n++ < sec * 60) d.sim(1 / 60); return f(); }, drive = keys => d.bot(i => Object.assign(i, {x:0, z:0, go:false, focus:false, brake:false, jumpHeld:false}, keys));
+    d.start(); drive({}); d.put(64, -900, 0, 0); S.call(true); check(until(() => S.phase === 'near', 40), 'it comes close');
+    // hop: up the wall after a jump, or straight from the street. The star is held within reach, so that only the wall matters
+    for (const hop of [true, false]) { S.phase = 'near'; d.put(56, -930, Math.PI / 2, 1100); const reach = S.reach; S.reach = () => 1e9; drive({z:1, go:true}); if (hop) { d.inp.jump = 0.14; } check(until(() => me.climb, 3), 'on the wall, jumped: ' + hop + ', ' + d.mo.state()); check(!!me.hop === hop, 'it knows whether you jumped: ' + me.hop); d.inp.jump = 0.14; d.sim(0.05); check(!!me.star === hop, hop ? 'caught from the wall' : 'the first jump is only a kick'); if (!hop) { until(() => me.airT > 0.12, 1); d.inp.jump = 0.14; d.sim(0.05); check(me.star, 'and the second one catches it'); } drive({brake:true}); d.sim(0.1); check(!me.star, 'let go'); drive({}); S.reach = reach; }
+  });
+});
+
 test('the ages: right things at the right dates, today is one step away, and light at the end begins again', options, () => {
   runPage((d, check) => {
     const me = d.me, L = d.land, g = L.globe, A = g.age, C = OL.logic.LIGHT, Y = OL.time.YEAR, hit = {}, sky = L.skU, drive = keys => d.bot(i => Object.assign(i, {x:0, z:0, go:false, focus:false, brake:false, jumpHeld:false}, keys));

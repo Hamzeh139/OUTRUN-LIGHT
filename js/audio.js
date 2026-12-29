@@ -1961,7 +1961,7 @@
     };
 
     // The game as the sound sees it
-    var G = { mode: 'menu', p: 0, k: 0, v: 10, stage: 1, x: 0, airborne: false, sliding: false, timeScale: 1, accel: 0, slow: 0, brake: 0, water: false, climb: false, place: 'meadow', height: 0, night: 0, build: 0, bar: 0, star: 0, dark: 0, rain: 0, gale: 0, menace: 0 };
+    var G = { mode: 'menu', p: 0, k: 0, v: 10, stage: 1, x: 0, airborne: false, sliding: false, timeScale: 1, accel: 0, slow: 0, brake: 0, water: false, climb: false, place: 'meadow', height: 0, night: 0, build: 0, bar: 0, star: 0, dark: 0, rain: 0, gale: 0, menace: 0, hum: 0 };
     var band = new Band(rate, G), bed = new Bed(rate), lite = 0;
     var music = new Stream([{ channels: 2, dest: musicMuffle }, { channels: 1, dest: sendMuffle }], function (a, n, time) { band.render(a[0], a[1], a[2], n, time); });
     var under = new Stream([{ channels: 2, dest: ambMuffle }], function (a, n) { bed.render(a[0], a[1], n); });
@@ -2119,7 +2119,7 @@
       S.wind.to(wind * stripped * num(G.air, 1), now, world > 3 && !fall ? 0.6 : 0.14); S.windFreq.to(320 * Math.pow(9, blow) * (0.85 + 0.35 * gust) * (1 + 0.9 * fall + 0.25 * up), now);
       S.whistle.to(!lite && run && world === 3 && G.place === 'desert' ? 0.35 * stripped * (0.6 + 0.8 * gust) : 0, now); S.whistleFreq.to(680 + 260 * gust, now);
       S.air.to(!lite && run && world >= 6 ? 0.08 * stripped : 0, now);
-      to.hum = run && space ? (0.075 + 0.045 * k) * stripped : 0; to.humTone = 130 + 170 * k;
+      to.hum = run && space ? (0.075 + 0.045 * k) * stripped : 0; to.humTone = 130 + 170 * k; if (run && G.hum > to.hum) { to.hum = G.hum * stripped; to.humTone = 70 + 190 * k; }       // the hum of a charged body, higher the faster you are
 
       // Leg wheel takes over once footsteps stop arriving
       var spin = clamp((p - P_WHEEL) / (P_LIGHT - P_WHEEL), 0, 1), wheel = run && p > P_WHEEL * 0.75 && !G.climb && now - lastStep > (p < P_WHEEL + 2 ? 0.8 : 0.3);
@@ -2193,7 +2193,7 @@
     var SMASH_LEVEL = { low: 1, high: 0.72, block: 0.95, sweeper: 0.68 }; // evens out how loud they seem
 
     // Shortest time between two of the same event, in seconds
-    var LIMIT = { step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, zap: 0.25, thunder: 0.12, shatter: 0.4, alarm: 0.25, whoosh: 0.055, ignite: 0.8, charged: 1, storm: 2, menace: 0.05, heartbeat: 0.3, landmark: 2, firework: 0.07, honk: 0.5, crackle: 0.06, climb: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, voyage: 1, widen: 1, mote: 0.05, saga: 0.5, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
+    var LIMIT = { step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, zap: 0.25, thunder: 0.12, shatter: 0.4, alarm: 0.25, whoosh: 0.055, ignite: 0.8, charged: 1, storm: 2, menace: 0.05, power: 0.4, stop: 0.2, heartbeat: 0.3, landmark: 2, firework: 0.07, honk: 0.5, crackle: 0.06, climb: 0.15, drift: 0.3, wall: 0.12, kick: 0.08, dash: 0.1, perfect: 0.1, slide: 0.2, coil: 0.3, deny: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, voyage: 1, widen: 1, mote: 0.05, saga: 0.5, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
 
     var E = {
       start: function (t) {
@@ -2220,6 +2220,15 @@
       slam: function (t) { play('slam', t, MIX.slam, room.near, { pan: G.x * 0.2 }); duck(t, 0.7, 0.06, 0.15); },
       splash: function (t, d) { var s = strong(d, 0.6); play('splash', t, MIX.splash * (0.35 + 0.65 * s), room.near, { rate: (1.25 - 0.35 * s) * vary(0.05), prio: 2.3 }); if (s > 0.5) duck(t, 0.7, 0.12, 0.25); },
       climb: function (t) { play('clamber', t, MIX.climb, room.near, { rate: vary(0.04), prio: 2.3 }); duck(t, 0.75, 0.1, 0.2); },
+      /** Momentum: tyres of a drift, feet on a wall, the shove off it, the dash, the clean landing. */
+      drift: function (t, d) { play('skid', t, MIX.skid * (0.7 + 0.3 * num(d.k, 0)), room.near, { rate: 1.32 * vary(0.05), pan: G.x * 0.3, prio: 2.3 }); play('whoosh', t + 0.04, MIX.whoosh * 0.6, room.near, { rate: 0.8 }); },
+      wall: function (t, d) { play('clamber', t, MIX.climb * 0.8, room.near, { rate: 1.22 * vary(0.05), pan: clamp(num(d.side, 0), -1, 1) * 0.5, prio: 2.3 }); },
+      kick: function (t) { play('thud', t, MIX.land * 0.9, room.near, { rate: 1.35, prio: 2.3 }); play('lift', t + 0.01, MIX.jump * 1.1, room.near, { rate: 1.2 * vary(0.04), prio: 2.2 }); play('whoosh', t + 0.05, MIX.whoosh * 0.7, room.near, { rate: 1.2 }); },
+      dash: function (t) { play('whooshbig', t, MIX.whoosh * 0.95, room.near, { rate: 1.35 * vary(0.05), prio: 2.4 }); play('lift', t, MIX.jump * 0.7, room.near, { rate: 1.6, prio: 2 }); duck(t, 0.75, 0.05, 0.15); },
+      perfect: function (t) { play('thud', t, MIX.land, room.near, { rate: 0.95, prio: 2.4 }); [76, 83, 88].forEach(function (m, i) { bell(t + i * 0.045, m, 0.3 - 0.04 * i, room.hall, (i - 1) * 0.3, 0.25); }); play('whoosh', t + 0.05, MIX.whoosh * 0.6, room.near, { rate: 1.3 }); },
+      slide: function (t) { play('skid', t, MIX.skid * 0.6, room.near, { rate: 0.8 * vary(0.05), prio: 2 }); },
+      coil: function (t, d) { play('surge', t, MIX.surge * (0.5 + 0.5 * num(d.k, 0)), room.near, { rate: 0.8, prio: 2 }); },
+      deny: function (t) { play('step_tarmac0', t, MIX.step * 0.5, room.near, { rate: 0.7, prio: 0.8 }); },
       roof: function (t) { play('crest', t, MIX.roof, room.hall, { rate: 1, prio: 2.3 }); },
       phase: function (t) { play('phase', t, MIX.phase, room.near, { rate: vary(0.06), prio: 2.3 }); duck(t, 0.55, 0.14, 0.18); },
       /** A famous place. */
@@ -2234,6 +2243,21 @@
           releaseBarrier(t); lastBreak = t; play('taiko', t, 0.95, room.hall, { rate: 0.62, prio: 3 }); play('boom', t, MIX.boom * 0.9, room.hall, { rate: 0.72, prio: 3 }); play('drop', t + 0.02, 0.6, room.dry, { rate: 0.85, prio: 2.9 }); play('braam', t + 0.05, MIX.braam * 1.1, room.hall, { rate: 0.667, prio: 3 });
           play('zap', t, MIX.zap * 0.5, room.hall, { rate: 0.74, prio: 2.7 }); play(HYMN.escape, t + 0.12, MIX.hymn * 0.8, room.hall, { rate: 0.5, prio: 2.6 }); play('ignite', t, MIX.ignite, room.near, { rate: 0.8, prio: 2.7 }); thunder(t, 0.7, 0.8); if (!band.transport.on) startMusic(t, 0.02, t + 2.4, G.stage, 0);
         }
+      },
+      /** A new stage of power. Each has its own two or three sounds; where there is no air you only feel it: a pulse and a bell, no blast. */
+      power: function (t, d) {
+        var n = clamp(Math.floor(num(d.level, 1)), 1, 8), near_ = room.near, hall = room.hall; if (d.small) { play('snap', t, MIX.snap * 0.28, hall, { rate: 0.7 * vary(0.1), prio: 1.4 }); return; }
+        if (n > 1) play('surge', t, MIX.surge * (0.4 + 0.06 * n), near_, { rate: 0.7 + 0.09 * n, prio: 2.2 }); if (n < 6) play('crackle' + n % 3, t, MIX.crackle * (1 + 0.25 * n), near_, { rate: 1.3 - 0.12 * n, prio: 1.8 });
+        if (d.air === false) { play('heart', t, MIX.beat, hall, { rate: 0.8, prio: 2.4 }); if (n > 3) bell(t + 0.05, 57 + n, 0.28, hall, 0, 0.9); return; }
+        if (n === 4) { play('ignite', t, MIX.ignite * 0.8, near_, { rate: 0.95, prio: 2.5 }); play('whooshbig', t, MIX.whoosh, near_, { rate: 0.8, prio: 2.3 }); duck(t, 0.65, 0.12, 0.4); }
+        else if (n === 5) { play('taiko', t, 0.8, hall, { rate: 0.6, prio: 2.8 }); play('drop', t, 0.42, room.dry, { rate: 0.8, prio: 2.7 }); play('braam', t + 0.03, MIX.braam * 0.7, hall, { rate: 0.6, prio: 2.7 }); duck(t, 0.45, 0.35, 0.8); }
+        else if (n === 6) [69, 76, 83].forEach(function (m, i) { bell(t + i * 0.07, m, 0.26, hall, (i - 1) * 0.5, 1); }); else if (n > 6) { play('lift', t, MIX.jump, hall, { rate: 0.6, prio: 2.4 }); [64, 71, 76, 83].forEach(function (m, i) { bell(t + i * 0.05, m, 0.3, hall, (i - 1.5) * 0.4, 1.2); }); duck(t, 0.6, 0.2, 0.7); }
+      },
+      /** A hard stop: heels in, then nothing, and half a second later what was behind you arrives. */
+      stop: function (t, d) {
+        var k = clamp(num(d.k, 0.5), 0, 1); if (d.phase === 'plant') { play('thud', t, MIX.land * (0.8 + 0.4 * k), room.near, { rate: 0.8, prio: 2.6 }); play('skid', t, MIX.skid * 0.8, room.near, { rate: 0.75, prio: 2.4 }); duck(t, 0.6 - 0.44 * k, 0.55, 0.9); return; }
+        if (d.air === false) { play('heart', t, MIX.beat * 1.1, room.hall, { rate: 0.7, prio: 2.6 }); play('heart', t + 0.5, MIX.beat * 0.5, room.hall, { rate: 0.66, prio: 2 }); return; }
+        play('whooshbig', t, MIX.whoosh * (0.8 + 0.5 * k), room.near, { rate: 0.9 - 0.3 * k, prio: 2.6 }); play('drop', t + 0.02, 0.25 + 0.35 * k, room.dry, { rate: 0.95 - 0.2 * k, prio: 2.7 }); if (k > 0.45) { play('boom', t, MIX.boom * (0.3 + 0.5 * k), room.hall, { rate: 0.78, prio: 2.9 }); play('taiko', t, 0.5 + 0.4 * k, room.hall, { rate: 0.66, prio: 2.7 }); }
       },
       heartbeat: function (t, d) { var k = clamp(num(d.k, 0.5), 0, 1), a = MIX.beat * (0.35 + 0.65 * k); play('heart', t, a, room.hall, { rate: 0.84, prio: 2.5 }); play('heart', t + 0.46, a * 0.30, room.hall, { rate: 0.80, prio: 1.4, pan: -0.5 }); play('heart', t + 0.92, a * 0.13, room.hall, { rate: 0.78, prio: 1.2, pan: 0.5 }); },
       crackle: function (t, d) { play('crackle' + Math.floor(rnd() * 3), t, MIX.crackle * (0.4 + 0.6 * num(d.k, 1)) * vary(0.4), room.near, { rate: 0.7 + 0.7 * rnd(), pan: clamp(num(d.pan, 0), -1, 1), prio: 1 }); },
@@ -2417,7 +2441,7 @@
       G.v = Math.max(0, num(s.v, G.v)); G.stage = clamp(Math.round(num(s.stage, G.stage)), 1, 7); G.x = clamp(num(s.x, 0), -1, 1);
       G.airborne = !!s.airborne; G.sliding = !!s.sliding; G.timeScale = num(s.timeScale, 1);
       G.brake = clamp(num(s.brake, 0), 0, 1); G.water = !!s.water; G.climb = !!s.climb; G.height = Math.max(0, num(s.height, 0)); G.air = clamp(num(s.air, 1), 0, 1); G.night = clamp(num(s.night, 0), 0, 1);
-      G.build = clamp(Math.max(num(s.build, 0), num(s.charge, 0)), 0, 1); G.star = clamp(num(s.star, 0), 0, 1); G.dark = clamp(num(s.dark, 0), 0, 1); G.rain = clamp(num(s.rain, 0), 0, 1); G.gale = clamp(num(s.gale, 0), 0, 1); G.menace = clamp(num(s.menace, 0), 0, 1); G.bar = num(s.charge, 0) > num(s.build, 0) ? 5 : num(s.bar, 0);
+      G.build = clamp(Math.max(num(s.build, 0), num(s.charge, 0)), 0, 1); G.star = clamp(num(s.star, 0), 0, 1); G.dark = clamp(num(s.dark, 0), 0, 1); G.rain = clamp(num(s.rain, 0), 0, 1); G.gale = clamp(num(s.gale, 0), 0, 1); G.menace = clamp(num(s.menace, 0), 0, 1); G.hum = clamp(num(s.hum, 0), 0, 0.2); G.bar = num(s.charge, 0) > num(s.build, 0) ? 5 : num(s.bar, 0);
       G.place = typeof s.place === 'string' && PLACES.hasOwnProperty(s.place) ? s.place : 'meadow';
       if (typeof s.accel === 'boolean') { knowsAccel = true; if (barrier !== 'hold') press(s.accel && G.mode === 'run', now); }
       if (!G.airborne && now - airFrom > 0.3) airFrom = -99;

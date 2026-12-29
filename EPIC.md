@@ -179,3 +179,22 @@ The game used to be a set of worlds with a cut between them. Now it is one run, 
 - What others read: `land.menace` (the light), `land.storm.press` (trees), `runner.press` (scarf) and `runner.menU` (the dark figure), `uInk`, `uAura` and `uImp` in the last pass of `js/fx.js` (colour, bending, impact frames), `uCrkC` (dark cracks in the ground).
 - Three impact frames, once. Reduced effects: none, and no bending or shaking. Sounds: `menace` with a phase, `heartbeat`, `crackle`, and a loop.
 - Tests: `test/aura.test.js`.
+
+## Momentum (V4.1)
+
+Steering, walls and landings now matter as much as speed. All of it is optional: brake straight, jump and climb work as before.
+
+- **One movement state.** `me.yaw` is where you travel, `me.slip` how far the body turns away from it, and the stick where you want to go. The rules are plain functions in `js/momentum.js` and are tested without a page.
+- **Nothing is free.** A drift keeps 80 to 95% per quarter turn. A coiled start returns at most 35% of the speed you gave up, up to 400 km/h, once. A clean landing makes you accelerate faster for half a second and adds no speed by itself. Hills give back what they took.
+- **One button for the moment:** a dash in the air, a clean landing just above the ground, a slide on the ground.
+- **The view shows the next turn.** It looks into a drift, stays out of buildings while you climb, and swings round after a kick. The ceiling tilts it by 17 degrees at most, and by 5 with Reduce effects.
+- **The practice route** (`js/practice.js`) stands on the west coast only while you use it. It is not a sprint, so the gold feat still needs the same eight.
+
+## Power
+
+- `js/power.js` (`OL.debug.power`). The rules at the top are pure and run in Node: where each of the nine stages begins, going down only when you are a fifth slower, several stages crossed at once making one reveal, and what a hard stop leaves behind.
+- `LOOK` says what each stage shows: lightning on the skin, streams off hands and feet, a shell of air, the dark figure, the bright figure, echoes. Change a stage there, and nowhere else. Power never changes how you move.
+- Without air (the Moon, space) the looks begin at the same speeds as on Earth, and nothing booms.
+- **A hard stop** counts from 300 km/h if you have lately passed 500. Phases: `plant`, then the pressure wave half a second later, then `rest` for 5 to 12 seconds. The aura or the next start takes over from it, so nothing is revealed or given twice.
+- `api.fxOn('Flash')` and its brothers (Shake, Bend, Blur, Roll, Manga) say whether an effect is allowed. Reduced effects win over all of them. Ask every frame, not once when the effect starts: lightning used to do that, and a flash already running stayed bright.
+- Tests: `test/power.test.js`. Three of them play the whole opening: stand, launch, drift, wall, kick, dash, roof, sound barrier over the sea, slam, stop.
