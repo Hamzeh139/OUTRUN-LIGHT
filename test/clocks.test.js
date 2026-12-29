@@ -75,7 +75,7 @@ test('near light, past light and back', options, () => {
     d.sim(60); check(me.v < C && Number.isFinite(me.factor) && me.factor > 1e15 && Number.isFinite(me.x) && Number.isFinite(me.y), 'holding on for a minute is safe');
 
     // Too slow: holding jump leaves the planet. Fast enough: it breaks light. Past light it leaves the planet again.
-    drive({go:true, jumpHeld:true}); d.put(30, 62, 0, C * 0.6); d.sim(1.6); check(me.trip && !me.lb, 'below 99.99% holding jump leaves the planet'); d.sim(4);
+    drive({go:true, jumpHeld:true}); d.put(30, 62, 0, C * 0.6); d.sim(1.6); check(me.trip && !me.lb, 'below 99.99% holding jump leaves the planet'); d.sim(13);
     d.land.travel('earth'); d.put(30, 62, 0, C * 0.99995); d.sim(1); check(!me.lb, 'a short hold does not break light'); d.sim(0.7); check(me.lb && !me.trip, 'a long hold does'); d.sim(8); check(me.beyond && !me.trip, 'one hold does one thing');
     drive({go:true}); d.sim(1); check(me.beyond && me.v > C, 'past light'); const stopped = me.ahead; d.sim(1); check(me.ahead === stopped && me.factor === 1, 'no clock past light');
     drive({z:0}); d.sim(12); check(!me.beyond && me.v < 100, 'and back to a walk');

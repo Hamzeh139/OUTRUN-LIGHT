@@ -1728,12 +1728,13 @@
   // ---------------------------------------------------------------------------------------------
 
   // The chord that rings over each hit
-  var HYMN = { sound: 'hymn:33,45,52,57,64:3.4:0:2600', orbit: 'hymn:41,53,60,64,67,72:5.5:1:3000', escape: 'hymn:38,50,57,62,65,74:4.2:0.1:3400', tenth: 'hymn:36,48,60,67,72,76,79,84:5.5:0.55:7000', light: 'hymn:33,45,57,64,69,73,76,81:7:0.12:9000', star: 'hymn:36,43,55,60,64,67,72,76:6:0.2:7000', dawn: 'hymn:36,48,55,60,64,67,72,76,79,84:9:0.3:9000', open: 'hymn:33,45,52,57,64,69,76:5:0.55:3600' };
+  var HYMN = { sound: 'hymn:33,45,52,57,64:3.4:0:2600', orbit: 'hymn:41,53,60,64,67,72:5.5:1:3000', escape: 'hymn:38,50,57,62,65,74:4.2:0.1:3400', tenth: 'hymn:36,48,60,67,72,76,79,84:5.5:0.55:7000', light: 'hymn:33,45,57,64,69,73,76,81:7:0.12:9000', star: 'hymn:36,43,55,60,64,67,72,76:6:0.2:7000', dawn: 'hymn:36,48,55,60,64,67,72,76,79,84:9:0.3:9000', open: 'hymn:33,45,52,57,64,69,76:5:0.55:3600',
+    world: 'hymn:29,41,53,60,65,69,72,77,81:8:0.5:6500', road: 'hymn:33,45,57,64,69,71,76,83:6.5:0.5:5600', page: 'hymn:48,60,64,67,72,74,79:3.4:0.6:5200' };
   // What to prepare first: everything a calm walk and a first burst of speed can ask for.
   var FIRST = ['step_grass0', 'step_grass1', 'step_grass2', 'kickSoft', 'shaker', 'rim', 'lift', 'thud', 'surge', 'ease'];
   var SOON = ['taiko', HYMN.open, 'pink', 'reverb', 'at_meadow', 'bird0', 'bird1', 'bird2', 'bird3', 'bird4', 'bird5', 'grit', 'step_wade0', 'step_wade1', 'step_wade2', 'splash', 'skid', 'launch',
     'step_tarmac0', 'step_tarmac1', 'step_tarmac2', 'clamber', 'crest', 'step_wall0', 'step_wall1', 'step_wall2', 'smash_low', 'smash_high', 'smash_block',
-    'suck', 'crack', 'boom', 'drop', 'crash', 'slam', 'rise', 'brown', 'taiko', 'quake', HYMN.sound, 'whoomp', HYMN.orbit, 'braam', 'snap', HYMN.escape, 'gliss', HYMN.tenth, 'crackrun', HYMN.light, HYMN.star, HYMN.dawn, 'pass_cyclist', 'pass_sprinter', 'pass_cheetah'];
+    'suck', 'crack', 'boom', 'drop', 'crash', 'slam', 'rise', 'brown', 'taiko', 'quake', HYMN.sound, 'whoomp', HYMN.orbit, 'braam', 'snap', HYMN.escape, 'gliss', HYMN.tenth, 'crackrun', HYMN.light, HYMN.star, HYMN.dawn, HYMN.world, HYMN.road, HYMN.page, 'pass_cyclist', 'pass_sprinter', 'pass_cheetah'];
   var START_BELLS = ['bell:69:0.3:3:1.2', 'bell:76:0.3:3:1.2', 'bell:81:0.3:3:1.2'];
 
   var UI_BELLS = ['bell:76:0.09:2:0.7', 'bell:69:0.09:2:0.7', 'bell:81:0.09:2:0.7', 'bell:76:0.03:2:0.7'];
@@ -1918,7 +1919,7 @@
       var b = bank.buffer(name, ctx), i, count = 0, worst = null, low = 1e9, v, score; if (!b) return null;
       opt = opt || NONE; v = { start: t, prio: opt.prio === undefined ? 2 : opt.prio, level: level, dying: false, pan: null };
       for (i = 0; i < voices.length; i++) if (!voices[i].dying && voices[i].end > t && voices[i].start <= t) { count++; score = voices[i].prio * 10 + voices[i].level * 4 - (t - voices[i].start); if (score < low) { low = score; worst = voices[i]; } }
-      if (count >= (lite ? 8 : 14)) { stop(worst, t); stolen++; }
+      if (count >= (lite ? 8 : 20)) { stop(worst, t); stolen++; }
       v.out = gain(level); v.src = ctx.createBufferSource(); v.src.buffer = b; if (opt.rate) v.src.playbackRate.value = opt.rate;
       v.src.connect(v.out);
       if (opt.sweep) { v.pan = panner(opt.pan || 0, where.input); v.out.connect(v.pan); } else v.out.connect(where.at(opt.pan || 0));
@@ -1988,6 +1989,13 @@
       var v = play('bell:93:0.8:3:1.2', t, 0.3, room.hall, { sweep: true, rate: 0.5, prio: 2.8 }), i, n = 40, c = new Float32Array(n), len = 2; if (!v || !v.pan.pan) return;
       for (i = 0; i < n; i++) c[i] = 0.95 * Math.sin(i / (n - 1) * 2 * Math.PI); v.pan.pan.setValueCurveAtTime(c, t, Math.min(len, Math.max(0.2, v.end - t - 0.05)));
     }
+    /** The big ones do not simply end. They roll away over the land, left and right, lower and later each time. */
+    function thunder(t, k, rate) {
+      if (lite) return; [[0.46, -0.65, 0.74, 0.40], [1.02, 0.7, 0.62, 0.27], [1.85, -0.4, 0.52, 0.18], [2.9, 0.3, 0.45, 0.11]].forEach(function (x) { play('boom', t + x[0], MIX.boom * x[3] * k, room.hall, { rate: x[2] * (rate || 1), pan: x[1], prio: 1.9 }); });
+    }
+    /** The one who runs ahead: always these four notes, near or far. */
+    var CALL = [76, 81, 79, 84];
+    function call(t, level, pan, gap) { CALL.forEach(function (m, i) { bell(t + i * (gap || 0.17), m, level * (i === 3 ? 1.15 : 1), room.hall, clamp(pan + (i - 1.5) * 0.12, -1, 1), 0.8); }); }
     function lerp_(a, b, x) { return a + (b - a) * x; }
 
     /** Runs about 40 times a second and moves everything towards where the game says it should be. */
@@ -2115,7 +2123,7 @@
     var SMASH_LEVEL = { low: 1, high: 0.72, block: 0.95, sweeper: 0.68 }; // evens out how loud they seem
 
     // Shortest time between two of the same event, in seconds
-    var LIMIT = { step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, climb: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
+    var LIMIT = { step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, climb: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, voyage: 1, widen: 1, mote: 0.05, saga: 0.5, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
 
     var E = {
       start: function (t) {
@@ -2180,14 +2188,14 @@
         if (!full) { play('crack', t, MIX.crack * 0.5, room.hall, { prio: 2.8 }); play('boom', t, MIX.boom * 0.6, room.hall, { prio: 2.8 }); if (HYMN[id]) play(HYMN[id], t, MIX.hymn * 0.5, room.hall, { prio: 2.6 }); if (!band.transport.on) startMusic(t, 0.02, t + 0.1, G.stage, 0); return; }
         if (id === 'sound') { // two edges, a wall of air, and the whole band on the next beat
           play('crack', t, MIX.crack, room.hall, { prio: 3, pan: -0.2 }); play('crack', t + 0.125, MIX.crack, room.hall, { prio: 3, pan: 0.2, rate: 0.86 }); play('boom', t + 0.02, MIX.boom, room.hall, { prio: 3 }); play('drop', t + 0.02, 0.6, room.dry, { prio: 3, rate: 1.1 });
-          play('quake', t + 0.1, MIX.quake, room.hall, { prio: 2.9 }); play(HYMN.sound, t + 0.125, MIX.hymn * 0.8, room.hall, { prio: 2.8 }); G.stage = Math.max(G.stage, 3); landOn(t, 60 / bpmFor(G.p) * 1.5, 3, 8);
+          play('quake', t + 0.1, MIX.quake, room.hall, { prio: 2.9 }); play(HYMN.sound, t + 0.125, MIX.hymn * 0.8, room.hall, { prio: 2.8 }); thunder(t, 1); G.stage = Math.max(G.stage, 3); landOn(t, 60 / bpmFor(G.p) * 1.5, 3, 8);
         } else if (id === 'orbit') { // no crack at all: a soft floor, open air, and one bell that goes all the way round you
           play('whoomp', t, MIX.whoomp, room.hall, { prio: 3 }); play(HYMN.orbit, t + 0.05, MIX.hymn, room.hall, { prio: 2.9 });
           for (i = 0; i < 4; i++) movePan(bell(t + 0.25 + i * 0.55, [88, 84, 81, 88][i], 0.42 - 0.05 * i, room.hall, 0, 0.8), 0, 0, t, 0.1); orbiting(t + 0.25); G.stage = 4; landOn(t, 1.9, 4, 0);
         } else if (id === 'escape') { // the rope snaps, brass the size of a building, and everything goes up
-          play('snap', t, MIX.snap, room.hall, { prio: 3 }); play('braam', t + 0.03, MIX.braam, room.hall, { prio: 3 }); play('boom', t + 0.03, MIX.boom, room.hall, { prio: 3, rate: 0.8 }); play('quake', t + 0.1, MIX.quake * 0.9, room.hall, { prio: 2.8, rate: 0.85 }); play('launch', t + 0.12, MIX.launch, room.hall, { rate: 0.5, prio: 2.7 }); play(HYMN.escape, t + 0.6, MIX.hymn * 0.7, room.hall, { prio: 2.7 }); G.stage = Math.max(4, G.stage); landOn(t, 1.3, G.stage, 10);
+          thunder(t, 1, 0.9); play('snap', t, MIX.snap, room.hall, { prio: 3 }); play('braam', t + 0.03, MIX.braam, room.hall, { prio: 3 }); play('boom', t + 0.03, MIX.boom, room.hall, { prio: 3, rate: 0.8 }); play('quake', t + 0.1, MIX.quake * 0.9, room.hall, { prio: 2.8, rate: 0.85 }); play('launch', t + 0.12, MIX.launch, room.hall, { rate: 0.5, prio: 2.7 }); play(HYMN.escape, t + 0.6, MIX.hymn * 0.7, room.hall, { prio: 2.7 }); G.stage = Math.max(4, G.stage); landOn(t, 1.3, G.stage, 10);
         } else { // glass swept upward, every voice at once
-          play('gliss', t, MIX.gliss, room.hall, { prio: 3 }); play(HYMN.tenth, t + 0.04, MIX.hymn * 1.1, room.hall, { prio: 3 }); play('drop', t, 0.62, room.dry, { prio: 3, rate: 0.95 }); play('boom', t, MIX.boom * 0.8, room.hall, { prio: 2.9, rate: 1.1 }); play('crash', t, 0.5, room.hall, { prio: 2.7 }); play('quake', t + 0.1, MIX.quake * 0.5, room.hall, { prio: 2.6 }); G.stage = 6; landOn(t, 1.45, 6, 12);
+          thunder(t, 0.8, 1.15); play('gliss', t, MIX.gliss, room.hall, { prio: 3 }); play(HYMN.tenth, t + 0.04, MIX.hymn * 1.1, room.hall, { prio: 3 }); play('drop', t, 0.62, room.dry, { prio: 3, rate: 0.95 }); play('boom', t, MIX.boom * 0.8, room.hall, { prio: 2.9, rate: 1.1 }); play('crash', t, 0.5, room.hall, { prio: 2.7 }); play('quake', t + 0.1, MIX.quake * 0.5, room.hall, { prio: 2.6 }); G.stage = 6; landOn(t, 1.45, 6, 12);
         }
         lastControl = -1;
       },
@@ -2243,7 +2251,7 @@
       impact: function (t, d) {
         var k = clamp(num(d.k, 0.5), 0, 1.6), q = Math.min(1, k); if (barrier) return;
         play('slam', t, MIX.slam * (0.6 + 0.5 * q), room.near, { rate: 1.05 - 0.3 * q, prio: 2.7 }); play('boom', t, MIX.boom * (0.35 + 0.65 * q), room.hall, { rate: 1.25 - 0.4 * q, prio: 2.8 }); if (d.water) play('splash', t, MIX.splash * 1.4, room.hall, { rate: 0.7, prio: 2.7 }); else play('smash_block', t + 0.02, MIX.smash * (0.4 + 0.5 * q), room.near, { rate: 0.8, prio: 2.5 });
-        if (k > 0.55) { play('quake', t + 0.05, MIX.quake * 0.8 * q, room.hall, { rate: 1.15 - 0.2 * q, prio: 2.7 }); play('taiko', t, 0.7, room.hall, { rate: 0.75, prio: 2.6 }); } duck(t, lerp_(0.6, 0.25, q), 0.2 + 0.5 * q, 0.5);
+        if (k > 0.55) { play('quake', t + 0.05, MIX.quake * 0.8 * q, room.hall, { rate: 1.15 - 0.2 * q, prio: 2.7 }); play('taiko', t, 0.7, room.hall, { rate: 0.75, prio: 2.6 }); thunder(t, 0.6 * q); } duck(t, lerp_(0.6, 0.25, q), 0.2 + 0.5 * q, 0.5);
       },
       lightBarrier: function (t, d) {
         var i;
@@ -2258,7 +2266,7 @@
           play('boom', t, MIX.boom, room.hall, { prio: 3, rate: 0.8 }); play('quake', t + 0.05, MIX.quake, room.hall, { prio: 3, rate: 0.8 }); play('braam', t, MIX.braam * 0.7, room.hall, { prio: 3, rate: 0.84 }); play('glass', t + 0.4, MIX.glass * 0.5, room.hall, { prio: 2.6, rate: 0.62 });
           play('drop', t + 0.01, MIX.drop, room.dry, { prio: 3 });
           play('crash', t, 0.6, room.hall, { prio: 3, rate: 0.8 });
-          duckUntil = 0; duck(t, 1, 0.01, 0.01);
+          thunder(t, 1, 0.8); duckUntil = 0; duck(t, 1, 0.01, 0.01);
           startMusic(t, 0.008, t + 0.008, 7, 2); band.crash();
         }
         lastControl = -1;
@@ -2271,8 +2279,27 @@
       medal: function (t, d) { var m = Math.floor(num(d.m, 3)), n = m === 0 ? [72, 76, 79, 84, 88, 91] : m === 1 ? [72, 76, 79, 84] : m === 2 ? [69, 72, 76] : [69, 72]; n.forEach(function (x, i) { bell(t + i * 0.09, x, 0.36, room.hall, (i - n.length / 2) * 0.25, 0.8); }); if (m < 3) play('crash', t + n.length * 0.09, 0.3 + 0.1 * (2 - m), room.hall, { prio: 2.5 }); play('slam', t + (m < 3 ? n.length * 0.09 : 0), MIX.slam * 0.7, room.near, { prio: 2.4 }); duck(t, 0.55, 0.7, 0.6); },
       whirl: function (t) { play('rise', t, 0.5, room.hall, { rate: 0.7, prio: 2.5 }); play('launch', t + 0.3, MIX.launch, room.hall, { rate: 0.6, prio: 2.4 }); play('boom', t + 0.5, 0.4, room.hall, { rate: 1.3, prio: 2.4 }); duck(t, 0.65, 0.7, 0.6); },
       focus: function (t, d) { if (d.on) play('suck', t, 0.3, room.near, { rate: 1.5, prio: 2.3 }); else play('lift', t, 0.35, room.near, { rate: 0.7, prio: 2.2 }); },
-      depart: function (t) { play('suck', t, 0.45, room.near, { rate: 0.8, prio: 2.8 }); play('boom', t + 0.16, MIX.boom * 0.8, room.hall, { rate: 1.05, prio: 3 }); play('rise', t + 0.1, 0.5, room.hall, { rate: 0.6, prio: 2.7 }); play('launch', t + 0.16, MIX.launch, room.hall, { rate: 0.55, prio: 2.7 }); duck(t, 0.4, 1.3, 0.8); },
-      arrive: function (t) { play('crest', t, 0.4, room.hall, { rate: 0.6, prio: 2.7 }); [57 + 12, 64 + 12, 71 + 12, 76 + 12].forEach(function (m, i) { bell(t + 0.15 + i * 0.3, m, 0.26, room.hall, (i - 1.5) * 0.5, 0.8); }); play('boom', t + 1.7, 0.5, room.hall, { rate: 0.85, prio: 2.7 }); duck(t, 0.5, 1.6, 0.9); },
+      // The island opens onto the whole Earth: the floor drops an octave, and every voice there is comes in over it
+      widen: function (t) {
+        play('braam', t + 0.05, MIX.braam * 0.75, room.hall, { rate: 0.8, prio: 2.9 }); play('drop', t, 0.55, room.dry, { rate: 0.8, prio: 2.9 }); play(HYMN.world, t + 0.35, MIX.hymn * 1.25, room.hall, { prio: 3 }); play('gliss', t + 0.5, MIX.gliss * 0.5, room.hall, { rate: 0.8, prio: 2.6 });
+        [0.35, 0.95, 1.45, 1.7].forEach(function (x, i) { play('taiko', t + x, 0.5 + 0.08 * i, room.hall, { rate: 0.7 + 0.06 * i, pan: i % 2 ? 0.4 : -0.4, prio: 2.7 }); }); call(t + 1.1, 0.24, 0, 0.2); G.stage = 4; landOn(t, 1.9, 4, 8);
+      },
+      // The road between worlds. No air out there, so no wind: only music, and what your own feet strike out of the light
+      voyage: function (t, d) {
+        if (d.phase !== 'space') return; play('whoomp', t, MIX.whoomp, room.hall, { rate: 0.8, prio: 3 }); play(HYMN.road, t, MIX.hymn * 1.2, room.hall, { prio: 3 }); play('drop', t, 0.5, room.dry, { rate: 0.9, prio: 2.8 }); orbiting(t + 0.2);
+        for (var i = 0; i < 10; i++) bell(t + 0.15 + i * 0.075, ladder([9, 0, 2, 4, 7], 69, i), 0.10 + 0.012 * i, room.hall, (i % 2 ? 1 : -1) * (0.9 - i * 0.08), 0.35); G.stage = 5; landOn(t, 60 / bpmFor(G.p) * 2, 5, 12);
+      },
+      mote: function (t, d) { // one more step up the scale for every one you catch in a row
+        var n = clamp(Math.floor(num(d.n, 1)) - 1, 0, 40), m = ladder([9, 0, 2, 4, 7], 69, n < 10 ? n : 5 + (n - 5) % 5); bell(t, m, 0.3, room.hall, G.x * 0.4, 0.35); if (n % 5 === 4) { bell(t + 0.07, 91, 0.16, room.hall, -0.4, 0.8); play('lift', t, 0.3, room.near, { rate: 1.2 + 0.02 * Math.min(n, 20), prio: 2 }); }
+      },
+      // The story: a call when you stand still, a page turned, and the end of it
+      saga: function (t, d) {
+        if (d.kind === 'call') { call(t, 0.13, num(d.x, 0) * 0.8, 0.21); return; }
+        if (d.kind === 'home') { call(t + 0.35, 0.3, 0, 0.42); play('rise', t + 1.5, 0.4, room.hall, { prio: 2.6 }); play(HYMN.dawn, t + 2.6, MIX.hymn * 1.3, room.hall, { prio: 3 }); play('boom', t + 2.6, MIX.boom * 0.8, room.hall, { rate: 0.8, prio: 3 }); play('gliss', t + 2.65, MIX.gliss * 0.7, room.hall, { prio: 2.8 }); call(t + 3.2, 0.34, 0, 0.3); landOn(t, 5.2, 2, 16); return; }
+        play(HYMN.page, t, MIX.hymn * 0.85, room.hall, { prio: 2.7 }); play('taiko', t, 0.6, room.hall, { rate: 0.8, prio: 2.6 }); play('taiko', t + 0.34, 0.5, room.hall, { rate: 0.95, prio: 2.5 }); call(t + 0.12, 0.3, 0, 0.14); play('crash', t + 0.34, 0.26, room.hall, { prio: 2.4 }); duck(t, 0.5, 0.9, 0.7);
+      },
+      depart: function (t, d) { if (d.long) { play('braam', t + 0.16, MIX.braam * 0.7, room.hall, { rate: 0.8, prio: 2.9 }); play('quake', t + 0.1, MIX.quake * 0.9, room.hall, { rate: 0.9, prio: 2.8 }); thunder(t + 0.16, 0.8); } play('suck', t, 0.45, room.near, { rate: 0.8, prio: 2.8 }); play('boom', t + 0.16, MIX.boom * 0.8, room.hall, { rate: 1.05, prio: 3 }); play('rise', t + 0.1, 0.5, room.hall, { rate: 0.6, prio: 2.7 }); play('launch', t + 0.16, MIX.launch, room.hall, { rate: 0.55, prio: 2.7 }); duck(t, 0.4, 1.3, 0.8); },
+      arrive: function (t, d) { if (d.long) { play(HYMN.open, t + 0.1, MIX.hymn, room.hall, { rate: { moon: 0.75, mars: 0.667, well: 0.5 }[d.world] || 1, prio: 2.9 }); play('quake', t + 0.2, MIX.quake * 0.5, room.hall, { rate: 1.2, prio: 2.5 }); } play('crest', t, 0.4, room.hall, { rate: 0.6, prio: 2.7 }); [57 + 12, 64 + 12, 71 + 12, 76 + 12].forEach(function (m, i) { bell(t + 0.15 + i * 0.3, m, 0.26, room.hall, (i - 1.5) * 0.5, 0.8); }); play('boom', t + 1.7, 0.5, room.hall, { rate: 0.85, prio: 2.7 }); duck(t, 0.5, 1.6, 0.9); },
       ui: function (t, d) {
         var k = d.kind, notes = k === 'select' ? [76, 81] : k === 'pause' ? [76, 69] : k === 'resume' ? [69, 76] : [76], small = k === 'move' || !k;
         for (var i = 0; i < notes.length; i++) play('bell:' + notes[i] + (small ? ':0.03' : ':0.09') + ':2:0.7', t + i * 0.07, MIX.ui * (small ? 0.9 : 1), ui, { prio: 3 });

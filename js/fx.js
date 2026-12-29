@@ -190,11 +190,15 @@
   // ------------------------------------------------------- the full-screen pass
   F._post = function () {
     var o = { type: T.HalfFloatType, samples: 4, depthBuffer: true }; this.rt = new T.WebGLRenderTarget(4, 4, o); this.rtB = new T.WebGLRenderTarget(4, 4, o);
-    var U = this.pU = { tD: { value: null }, uAsp: { value: 1 }, uVP: { value: new T.Vector2(0.5, 0.5) }, uRun: { value: new T.Vector2(0.5, 0.3) }, uBlur: { value: 0 }, uFr: { value: 0 }, uVig: { value: 0.2 }, uDrain: { value: 0 }, uFlash: { value: 0 }, uShock: { value: new T.Vector4(0.5, 0.5, 0, 0) }, uSuck: { value: 0 }, uTint: { value: new T.Vector4(1, 0.5, 0.1, 0) }, uCrush: { value: 0 } };
+    var U = this.pU = { tD: { value: null }, uAsp: { value: 1 }, uVP: { value: new T.Vector2(0.5, 0.5) }, uRun: { value: new T.Vector2(0.5, 0.3) }, uBlur: { value: 0 }, uFr: { value: 0 }, uVig: { value: 0.2 }, uDrain: { value: 0 }, uFlash: { value: 0 }, uShock: { value: new T.Vector4(0.5, 0.5, 0, 0) }, uSuck: { value: 0 }, uTint: { value: new T.Vector4(1, 0.5, 0.1, 0) }, uCrush: { value: 0 },
+      // uBl: strength of the glow, the shafts of light, the lens and the film grain. uSunP: where the Sun is on the screen, and how directly you look at it.
+      tB: { value: null }, tW: { value: null }, tR: { value: null }, uBl: { value: new T.Vector4(0, 0, 0, 0) }, uSunP: { value: new T.Vector3(0.5, 0.5, 0) }, uSunK: { value: new T.Color('#FFF0CC') }, uGrade: { value: new T.Vector2(0, 0) }, uTm: { value: 0 } };
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: [
         'precision highp float; varying vec2 vU; uniform sampler2D tD; uniform float uAsp,uBlur,uFr,uVig,uDrain,uFlash,uSuck,uCrush; uniform vec2 uVP,uRun; uniform vec4 uShock,uTint;',
+        'uniform sampler2D tB,tR,tW; uniform vec4 uBl; uniform vec3 uSunP,uSunK; uniform vec2 uGrade; uniform float uTm;',
+        'float gh(vec2 p,vec2 c,float r,float s){ return smoothstep(r,r*s,length(p-c)); }',
         'float seg(vec2 p,vec2 a,vec2 b){ vec2 q=b-a; float t=clamp(dot(p-a,q)/max(dot(q,q),1e-5),0.,1.); return length(p-a-q*t); }',
         'float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }',
         'void main(){ vec2 A=vec2(uAsp,1.); vec2 u=vU;',
@@ -204,12 +208,38 @@
         ' float m=smoothstep(.13,.75,seg(vU*A,uRun*A,uVP*A)); vec2 dir=(uVP-u)*m*uBlur; float j=hs(gl_FragCoord.xy)-.5; vec3 c=vec3(0.); vec2 fr=(u-uVP)*uFr*m*.02;',
         ' if(uBlur+uFr>.002+vU.x*1e-9){ float n=0.; for(int i=0;i<10;i++){ float t=(float(i)+.5+j*.9)/10.; vec2 q=clamp(u+dir*t*.32,.001,.999); c+=vec3(texture2D(tD,clamp(q+fr,.001,.999)).r,texture2D(tD,q).g,texture2D(tD,clamp(q-fr,.001,.999)).b); n+=1.; } c/=n; } else c=texture2D(tD,clamp(u,.001,.999)).rgb;',
         ' if(uShock.w>.001+vU.x*1e-9){ float r=length((vU-uShock.xy)*A)-uShock.z; c+=vec3(1.)*exp(-r*r*900.)*uShock.w*.5*smoothstep(.1,.3,uShock.z); }',
+        // light spills out of everything brighter than white; then shafts from the Sun, and what the lens does with it
+        ' if(uBl.x>.001+vU.x*1e-9){ vec3 b=texture2D(tB,clamp(u,.001,.999)).rgb; c+=b*uBl.x; vec3 st=vec3(0.); for(int i=1;i<11;i++){ float o=(float(i)+j)*.013/max(uAsp,.6)*1.6; float w=1.-float(i)/11.; st+=(max(texture2D(tW,vec2(u.x+o,u.y)).rgb-.30,0.)+max(texture2D(tW,vec2(u.x-o,u.y)).rgb-.30,0.))*w*w; } c+=st*vec3(.50,.72,1.)*uBl.z*.045; }',
+        ' if(uBl.y*uSunP.z>.001+vU.x*1e-9){ vec3 ry=texture2D(tR,clamp(u,.001,.999)).rgb; c+=ry*uSunK*uBl.y*uSunP.z; float see=min(1.,dot(texture2D(tB,clamp(uSunP.xy,.01,.99)).rgb,vec3(.5)))*uSunP.z*uBl.z; vec2 P=(vU-.5)*A, S=(uSunP.xy-.5)*A; float g1=gh(P,-S*.45,.055,.72)*.5+gh(P,-S*.8,.13,.93)*.30+gh(P,-S*1.25,.035,.4)*.6+gh(P,S*.42,.022,.3)*.7; float hal=smoothstep(.045,.0,abs(length(P+S*.62)-.34)); c+=(vec3(1.,.72,.38)*g1+vec3(.42,.70,1.)*(gh(P,-S*.62,.08,.88)*.34+hal*.10))*see*.16; }',
+        // a film's shoulder: colours stay as painted, only the very bright ones roll off instead of clipping
+        ' { vec3 h=max(c-.78,0.); c=min(c,.78)+.22*(1.-exp(-h*2.6)); float lm=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(lm),c,1.+uGrade.x); c=mix(c,c*c*(3.-2.*c),uGrade.y); c*=mix(vec3(1.),mix(vec3(.93,.98,1.07),vec3(1.03,1.,.97),smoothstep(.03,.5,lm)),uGrade.y*2.); c=max(c,0.); }',
         ' float l=dot(c,vec3(.2126,.7152,.0722)); float bw=mix(l,smoothstep(.02,.62,l),uCrush); c=mix(c,vec3(bw),uDrain);',
         ' vec2 e=(vU-.5)*vec2(min(uAsp,1.25),1.); float v=smoothstep(.36,.95,length(e)); c*=1.-v*uVig; c=mix(c,uTint.rgb,smoothstep(.38,.85,length(e))*uTint.a);',
-        ' c=mix(c,vec3(1.),uFlash); c+=(j)/255.; gl_FragColor=vec4(max(c,0.),1.);',
+        ' c=mix(c,vec3(1.),uFlash); c+=(j)/255.+(hs(gl_FragCoord.xy+fract(uTm)*317.)-.5)*uBl.w*(.35+sqrt(max(0.,dot(c,vec3(.3333))))); gl_FragColor=vec4(max(c,0.),1.);',
         ' #include <colorspace_fragment>', '}'].join('\n')
     })); this.quad.frustumCulled = false;
-    this.pScene = new T.Scene(); this.pScene.add(this.quad); this.pCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.pScene = new T.Scene(); this.pScene.add(this.quad); this.pCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this._glow();
+  };
+  /**
+   * The glow. What is brighter than white is halved in size again and again, then added back together on the way up: a tight halo round every
+   * spark and a wide one round every explosion, for the price of little more than one full screen pass. Shafts of light are drawn from the same picture.
+   */
+  F._glow = function () {
+    var o = { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }, i, V = 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }'; this.gl = []; for (i = 0; i < 6; i++) this.gl.push(new T.WebGLRenderTarget(4, 4, o)); this.ray = new T.WebGLRenderTarget(4, 4, o);
+    function mat(u, f, add) { return new T.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, blending: add ? T.CustomBlending : T.NoBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: V, fragmentShader: 'precision highp float; varying vec2 vU; uniform sampler2D tS; uniform vec2 uPx;\n' + f }); }
+    var P = function () { return { tS: { value: null }, uPx: { value: new T.Vector2() }, uK: { value: 1 } }; };
+    this.gB = mat(P(), 'uniform float uK; vec3 q(vec2 o){ vec3 c=clamp(texture2D(tS,vU+o*uPx).rgb,0.,14.); float m=max(c.r,max(c.g,c.b)); float s=clamp(m-uK+.18,0.,.36); s=s*s/.72; return c*max(s,m-uK)/max(m,1e-4); } void main(){ gl_FragColor=vec4((q(vec2(-1.,-1.))+q(vec2(1.,-1.))+q(vec2(-1.,1.))+q(vec2(1.,1.)))*.25,1.); }');
+    this.gD = mat(P(), 'vec3 q(float x,float y){ return texture2D(tS,vU+vec2(x,y)*uPx).rgb; } void main(){ vec3 c=q(0.,0.)*.125+(q(-1.,-1.)+q(1.,-1.)+q(-1.,1.)+q(1.,1.))*.125+(q(-2.,0.)+q(2.,0.)+q(0.,2.)+q(0.,-2.))*.0625+(q(-2.,-2.)+q(2.,-2.)+q(-2.,2.)+q(2.,2.))*.03125; gl_FragColor=vec4(c,1.); }');
+    this.gA = mat(P(), 'uniform float uK; vec3 q(float x,float y){ return texture2D(tS,vU+vec2(x,y)*uPx).rgb; } void main(){ vec3 c=q(0.,0.)*.25+(q(-1.,0.)+q(1.,0.)+q(0.,1.)+q(0.,-1.))*.125+(q(-1.,-1.)+q(1.,-1.)+q(-1.,1.)+q(1.,1.))*.0625; gl_FragColor=vec4(c*uK,1.); }', true);
+    this.gR = mat({ tS: { value: null }, uPx: { value: new T.Vector2() }, uSunP: this.pU.uSunP, uAsp: this.pU.uAsp }, 'uniform vec3 uSunP; uniform float uAsp; float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } void main(){ vec2 d=(uSunP.xy-vU)*.78/20.; vec2 u=vU+d*hs(gl_FragCoord.xy); vec3 c=vec3(0.); float w=1.; for(int i=0;i<20;i++){ vec2 e=(u-uSunP.xy)*vec2(uAsp,1.); c+=min(texture2D(tS,clamp(u,.002,.998)).rgb,vec3(1.6))*w*exp(-dot(e,e)*5.); w*=.945; u+=d; } gl_FragColor=vec4(c*.075,1.); }');
+    this.gM = new T.Mesh(new T.PlaneGeometry(2, 2), this.gB); this.gM.frustumCulled = false; this.gS = new T.Scene(); this.gS.add(this.gM); this.pU.tB.value = this.gl[0].texture; this.pU.tW.value = this.gl[3].texture; this.pU.tR.value = this.ray.texture; this.glowing = true;
+  };
+  F._spill = function () {
+    var r = this.r, g = this.gl, n = this.lite < 0.8 ? 5 : 6, self = this, i, B = this.pU.uBl.value; if (!this.glowing || B.x + B.y < 0.002) return;
+    function pass(m, src, to, k) { m.uniforms.tS.value = src.texture; m.uniforms.uPx.value.set(1 / src.width, 1 / src.height); if (m.uniforms.uK) m.uniforms.uK.value = k; self.gM.material = m; r.setRenderTarget(to); r.render(self.gS, self.pCam); }
+    pass(this.gB, this.rt, g[0], 0.94); for (i = 1; i < n; i++) pass(this.gD, g[i - 1], g[i]);
+    if (this.pU.uSunP.value.z > 0.01 && B.y > 0) pass(this.gR, g[1], this.ray);
+    var c = r.autoClear; r.autoClear = false; for (i = n - 1; i > 0; i--) pass(this.gA, g[i], g[i - 1], 0.92); r.autoClear = c;
   };
 
   // ------------------------------------------- the light barrier: the frame itself is glass
@@ -227,7 +257,7 @@
     })); this.glass.frustumCulled = false; this.glass.visible = false; this.glass.renderOrder = 5; this.pScene.add(this.glass);
   };
 
-  F.resize = function (w, h, pr) { this.rt.setSize(Math.max(2, Math.floor(w * pr)), Math.max(2, Math.floor(h * pr))); this.rtB.setSize(this.rt.width, this.rt.height); this.asp = w / h; this.pU.uAsp.value = this.gU.uAsp.value = this.asp; this.cam.aspect = this.asp; };
+  F.resize = function (w, h, pr) { this.rt.setSize(Math.max(2, Math.floor(w * pr)), Math.max(2, Math.floor(h * pr))); this.rtB.setSize(this.rt.width, this.rt.height); for (var i = 0, gw = this.rt.width, gh = this.rt.height; i < 6; i++) { gw = Math.max(2, gw >> 1); gh = Math.max(2, gh >> 1); this.gl[i].setSize(gw, gh); if (i === 1) this.ray.setSize(gw, gh); } this.asp = w / h; this.pU.uAsp.value = this.gU.uAsp.value = this.asp; this.cam.aspect = this.asp; };
 
   // ------------------------------------------------------------- small helpers
   F.shake = function (k) { this.trauma = Math.min(1, this.trauma + k); };
@@ -441,7 +471,7 @@
   };
 
   F.render = function () {
-    var r = this.r; r.info.reset(); r.setRenderTarget(this.rt); r.render(this.scene, this.cam); r.setRenderTarget(null); this.pU.tD.value = this.rt.texture; r.render(this.pScene, this.pCam);
+    var r = this.r; r.info.reset(); r.setRenderTarget(this.rt); r.render(this.scene, this.cam); this._spill(); r.setRenderTarget(null); this.pU.tD.value = this.rt.texture; r.render(this.pScene, this.pCam);
   };
   F.counts = function () { return { particles: this.P.alive(this.t), chunks: this.D.alive(this.t), rings: this.R.alive(this.t) }; };
   // debug: fire any one-shot by name

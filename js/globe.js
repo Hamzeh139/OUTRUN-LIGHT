@@ -207,7 +207,8 @@
       this.lat = clamp(lb / RAD, -89.9999, 89.9999); this.lon = mod(lo / RAD + 180, 360) - 180; toDir(this.lat, this.lon, this.p); this._axes();
     }
     // Shrink or grow towards the size that suits this speed. Hills stand taller once they are small (E), or they would vanish.
-    var want = clamp(v / 3.6 / PACE, 1, S_MAX), before = this.here || 0, S = Math.exp(lerp(Math.log(this.S), Math.log(want), 1 - Math.exp(-dt * 5))); if (Math.abs(S - want) < want * 1e-4) S = want;
+    this.wide = Math.max(0, (this.wide || 0) - dt / 4.2); var want = clamp(v / 3.6 / PACE * (1 + 9 * smooth(0, 0.7, this.wide)), 1, S_MAX),       /* wide: for a moment, much more of it */
+       before = this.here || 0, S = Math.exp(lerp(Math.log(this.S), Math.log(want), 1 - Math.exp(-dt * 5))); if (Math.abs(S - want) < want * 1e-4) S = want;
     this.here = this._high(this.p); var old = this.here; this.S = S; this.age.sea = this.seaTo; this.E = 1 + 2.6 * smooth(0.3, 2.3, Math.log(S) / Math.LN10); this.here = this._high(this.p); this.lift = old > 0 && before !== undefined ? this.here - old : 0;
     this.clock += dt; var f = factor || 1; this.sunLon = mod(this.sunLon - dt * Math.min(f, calm ? 2400 : 14400) / 240 + 180, 360) - 180; this.season = (this.season || 0) + dt * Math.min(f - 1, 3.156e6) / 86400;                    // the Sun moves 15 degrees an hour
   };

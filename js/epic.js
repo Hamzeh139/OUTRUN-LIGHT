@@ -189,7 +189,7 @@
     var bars = OL.BARRIERS.map(function (b, i) { return { id: b.id, name: b.name, from: b.from, at: b.at, n: i + 1, done: false, last: -99 }; }), pending = null, hushT = 0, HUSH = 0.27, last = 0;
     self.bars = bars;
     /** Speeds set from outside (menus, tests, journeys) do not count as crossing anything. */
-    self.sync = function () { var v = me.v; bars.forEach(function (b) { var at = b.at(land.def); b.done = !!at && v >= at; }); last = v; self.b = self.hush = 0; pending = null; };
+    self.sync = function () { var v = me.v; me.open = false; bars.forEach(function (b) { var at = b.at(land.def); b.done = !!at && v >= at; }); last = v; self.b = self.hush = 0; pending = null; };
     self.stopAll = function () { pending = null; hushT = 0; self.hush = 0; sh = null; liftTo = lift = 0; self.b = 0; tone.to = 0; mood.to = 0; mood.rate = 3; fronts.forEach(function (f) { f.on = false; }); pillar.t = 9; rays.to = 0; };
     self.barriers = function (rdt) {
       var v = me.v, i, best = null, b = 0;
@@ -240,7 +240,7 @@
       }
     };
     function strike(q, k) {
-      tell(q, 'hit', k); fx.shake(0.95 * k); fx.shock(1.5 * k, 0.5, 0.45); fx.fovV += 170 * k; fx.slow(0.2 * k, 0.45); runner.sqV -= 4; HIT[q.id](k); self.b = 0; self.busy = k === 1 ? 3.2 : 1.2; api.title(q.name, k, L.plainSpeed(Math.round(q.at(land.def))));
+      if (api.hit) api.hit(q.id); tell(q, 'hit', k); fx.shake(0.95 * k); fx.shock(1.5 * k, 0.5, 0.45); fx.fovV += 170 * k; fx.slow(0.2 * k, 0.45); runner.sqV -= 4; HIT[q.id](k); self.b = 0; self.busy = k === 1 ? 3.2 : 1.2; api.title(q.name, k, L.plainSpeed(Math.round(q.at(land.def))));
       if (api.play()) api.play().note(q.id === 'tenth' ? 'norainbow' : 'fronts');
     }
     self.strike = function (id, k) { bars.forEach(function (b) { if (b.id === id) { b.done = true; cross(b, me.v); if (k) pending.k = k; } }); };
@@ -291,7 +291,7 @@
       rays.k += (rays.to - rays.k) * (1 - Math.exp(-dt * (rays.to > rays.k ? 6 : 2.2))); rays.m.visible = rays.k > 0.01; if (rays.m.visible) { rays.u.uK.value = rays.k; rays.u.uPh.value = (rays.u.uPh.value + dt * rays.sp) % 1000; rays.u.uO.value.set(0, me.y + 1.1, 0); }
       if (pillar.t < pillar.dur) { pillar.t += sdt; var q = pillar.t / pillar.dur; pillar.m.visible = true; pillar.m.position.set(0, me.y - 1, 0); pillar.u.uA.value = (calm() ? 0.5 : 0.95) * smooth(0, 0.03, q) * (1 - smooth(0.7, 1, q)); pillar.u.uW.value = 1.5 + 5 * Math.pow(q, 0.5); pillar.u.uLo.value = 3400 * Math.pow(smooth(0.42, 1, q), 2); } else pillar.m.visible = false;
       // everything is drawn once, unseen, on the title screen, so that nothing has to be prepared at the big moment
-      if (cold === null) cold = [wall.m, dome.m, rays.m, pillar.m, plates.m, orb.m, pits[0].m, pits[1].m, pits[2].m].concat(self.star.meshes, self.marks.meshes); if (cold.length) { var first = cold.pop(); if (!first.visible) first.visible = true; }
+      if (cold === null) cold = [wall.m, dome.m, rays.m, pillar.m, plates.m, orb.m, pits[0].m, pits[1].m, pits[2].m].concat(self.star.meshes, self.marks.meshes, api.cold || []); if (cold.length) { var first = cold.pop(); if (!first.visible) first.visible = true; }
       // the air itself: more and more of it, right in front
       if (self.b > 0.05 && !me.air && me.w > 20) { var b = self.b, i, n = b * b * 70 * sdt * fx.lite + Math.random(), d = api.dust(), hot = self.bar === 2 ? EMBER : self.bar === 3 ? VIOLET : self.bar === 4 ? BLUE : null; for (i = 1; i < n; i++) api.ride(rnd(-5, 5), 0.1, rnd(-16, 2), rnd(-3, 3), rnd(2, 6 + 9 * b), rnd(2, 14), rnd(0.35, 0.8), rnd(0.04, 0.16), hot && i % 2 ? hot : d[i % 3], hot ? 0.6 : 0, 14, 2); if (!calm()) fx.trauma = Math.max(fx.trauma, 0.42 * b * b); }
       if (self.b > 0 && self.bar === 2) glow('#FF7A2A', 0.5 * self.b, 8); else if (self.b > 0 && self.bar === 3) glow('#2A1A66', 0.5 * self.b, 8); else if (self.b > 0 && self.bar === 4) glow('#0A1450', 0.6 * self.b, 6); else if (self.b > 0 && self.bar === 1) glow('#FFFFFF', 0.16 * self.b, 6); else if (tone.to && !todo.length && !self.b && !me.lb && !self.charge && self.held !== true) tone.to = 0;

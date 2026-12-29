@@ -197,6 +197,9 @@ dl { display: grid; gap: 7px; margin-bottom: 22px; } dl div { display: flex; jus
 #star i { height: 5px; margin-top: 7px; background: #4b4358; overflow: hidden; } #star i b { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: 0 50%; }
 .film #star, .film #arrow { opacity: 0 !important; }
 @media (max-width: 700px) and (max-aspect-ratio: 999/1000) { #star { top: 104px; left: auto; right: var(--pad); transform: skewX(-8deg); padding: 5px 14px 7px; max-width: 46vw; } #star strong { font-size: 17px; } #star span { font-size: 21px; } .touch #star { top: 168px; } }
+#saga { margin-top: 8px; padding-top: 6px; border-top: 2px solid rgba(255, 244, 220, .22); } #saga small { color: #ffb45a; } #saga b { display: block; font: italic 800 19px/1.08 var(--num); color: var(--cream); }
+#panel .saga { border-left: 7px solid #ffb45a; padding-left: 14px; } .saga ol { display: flex; flex-wrap: wrap; gap: 4px 8px; list-style: none; padding: 0; margin-top: 9px; counter-reset: c; } .saga li { counter-increment: c; padding: 4px 10px 5px; font-size: 14px; background: rgba(255, 244, 220, .08); color: var(--mute); } .saga li::before { content: counter(c) "  "; opacity: .7; } .saga li.done { background: #ffb45a; color: var(--ink); } .saga li.now { box-shadow: inset 0 0 0 2px #ffb45a; color: var(--cream); }
+@media (max-width: 700px), (max-height: 520px) { #saga { margin-top: 4px; padding-top: 3px; } #saga small { display: none; } #saga b { font-size: 15px; } }
 .row.star { border-left: 7px solid #ff7a1a; padding-left: 14px; }
 #grand.up { bottom: 25%; } .touch #grand.up { top: auto; bottom: 33%; }
 

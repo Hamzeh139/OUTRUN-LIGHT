@@ -131,7 +131,7 @@ test('free run, controls, saves, sprints and world transitions', options, () => 
     key('Escape'); el('tab-sprints').click();
     check(document.querySelector('#panel button').disabled, 'no teleport during travel');
     el('resumeBtn').click(); key('ShiftLeft'); key('Space'); up('Space');
-    d.sim(3.6); up('ShiftLeft');
+    d.sim(3.6); up('ShiftLeft'); d.sim(10);
     check(d.land.id === 'moon' && !d.me.trip && !d.me.lb && d.me.v < 50 && !d.me.air, 'arrival without stored jump or speed');
     for (const world of ['moon', 'mars', 'earth']) {
       if (d.land.id !== world) { d.depart(world); d.sim(3.7); }
@@ -169,7 +169,7 @@ test('leaving a planet, solid things, air, the mouse and held keys', options, ()
     check(!me.trip && me.holdJ === 0, 'letting go cancels leaving');
     d.put(30, 62, 0, 50000); key('Space'); d.sim(1.6); up('Space'); up('KeyW');
     check(me.trip, 'a long hold leaves the planet');
-    d.sim(4);
+    d.sim(13);
 
     // Running out of speed inside a building.
     L.travel('earth');

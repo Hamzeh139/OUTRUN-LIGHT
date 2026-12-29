@@ -134,3 +134,14 @@ The start screen and first ten seconds should promise all of this: a grand first
 **Stage 5:** the opening lives in `opening()` and `begin()` in `js/roam.js`, the title's landing in `css/style.css`, and the overture in the `start` event of `js/audio.js`. `OL.debug.intro` holds its clock.
 
 **Measured on 28 December** on this laptop (AMD graphics, 1280x720): 60 fps through every barrier, the falling star, every age and the new beginning, with no frame over 40 ms. The same at phone size with the processor slowed 4 times. The graphics chip itself could not be slowed, so a weak phone still needs a real try.
+
+## One long run
+
+The game used to be a set of worlds with a cut between them. Now it is one run, from the first step to the last star.
+
+- **The island opens onto the Earth.** Cross orbit speed on Kinetic Island and `widen()` in `js/roam.js` swaps the island for the real Earth under your feet, in the same place, without losing speed. The map loads in the background once you pass 600 km/h, or after 25 seconds. If it is not there yet, the opening waits for it, and the island works as before. Speeds set by tests or menus never open it.
+- **The road between worlds.** `js/voyage.js` (`OL.debug.trek`). Holding jump at escape speed takes the long way: up, along a road of light you steer, jump and dive on, and down through the fire. It always arrives by itself in about 11 seconds. If you are still pressing on when you land, you land running. The Travel menu takes the short way.
+- **The story.** `js/saga.js` (`OL.debug.saga`). Twelve chapters, in any order. Most are read from feats and worlds already saved, so old saves get credit. Only `run`, `world`, `end` and `home` are new in the save, under `saga`. The figure of light is drawn from the runner's own joints. The option "The light ahead" puts all of it away.
+- **Light.** `fx._glow` in `js/fx.js` adds bloom, sun rays, a lens streak and a film curve in one extra pass chain. It is off at the lowest detail level. Reduced effects drops the rays, lens and grain. `js/lush.js` holds the grass and the drifting motes of each place.
+- **Sound.** New events: `widen`, `voyage`, `mote`, `saga`. Big hits now roll away as thunder. There is no wind between worlds. The one ahead always has the same four notes (`CALL`).
+- Tests: `test/journey.test.js`.

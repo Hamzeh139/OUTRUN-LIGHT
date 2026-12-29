@@ -82,7 +82,7 @@ test('hard landings leave a real crater, and never trap anyone', options, () => 
     const block = L.bh.findIndex(h => h > 60 && h < 120), x = (block % 128 + 0.5) * 64, z = (Math.floor(block / 128) + 0.5) * 64, roof = L.probe(x, z, {}, false).g; E.clearPits(); d.put(x, z, 0, 0); me.y = roof + 300; me.air = true; me.vy = 0; let n = 0; while (me.air && n++ < 1500) d.sim(1 / 60); d.sim(0.3);
     check(Math.abs(me.y - roof) < 0.5 && !E.pits.some(p => p.on), 'a roof holds: ' + (me.y - roof).toFixed(2));
     // Pits go when you leave the world
-    fall(60, 40, 300); check(E.pits.some(p => p.on), 'a crater'); drive({go:true, jumpHeld:true}); d.put(30, 62, 0, 50000); d.sim(1.8); drive({}); d.sim(6); check(L.id === 'moon' && Number.isFinite(me.y), 'on the Moon'); L.probe(me.x, me.z, hit, false); check(hit.kind === 0 && !me.inside, 'on open ground');
+    fall(60, 40, 300); check(E.pits.some(p => p.on), 'a crater'); drive({go:true, jumpHeld:true}); d.put(30, 62, 0, 50000); d.sim(1.8); drive({}); d.sim(13); check(L.id === 'moon' && Number.isFinite(me.y), 'on the Moon'); L.probe(me.x, me.z, hit, false); check(hit.kind === 0 && !me.inside, 'on open ground');
     d.step(1 / 60); const broken = d.fx.r.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable); check(!broken.length, broken.length + ' broken shaders');
   });
 });
@@ -175,6 +175,7 @@ test('never more than three flashes a second, and none at all with reduced effec
     const watch = sec => d.sim(sec, () => { t += 1 / 60; const f = d.fx.pU.uFlash.value; brightest = Math.max(brightest, f); if (f > was + 0.08) seen.push(t); was = f; seen = seen.filter(x => x > t - 1); most = Math.max(most, seen.length); return true; });
     const everything = () => {
       for (const b of E.bars) { b.last = -99; d.put(30, 62, -1.25, b.at(d.land.def) * 0.9); watch(5); } drive({jumpHeld:true}); d.put(30, 62, -1.25, C * 0.99995); watch(12); drive({brake:true}); watch(10); drive({go:false});
+      if (d.land.id !== 'earth') d.land.travel('earth');                 // orbit speed opened the island onto the whole Earth
       d.put(60, 40, 0, 0); me.y += 400; me.air = true; watch(12); E.star.stop(); E.star.call(true); watch(14); E.star.t = 50; d.put(60, 40, 0, 700); me.v = 700; for (let i = 0; i < 2; i++) { d.inp.jump = 0.14; watch(0.2); } watch(22);
     };
     d.start(); drive({}); everything(); check(d.play.save.feats.star === 1, 'the star was part of it'); check(brightest > 0.3 && most <= 3, 'at most three: ' + most + ', brightest ' + brightest.toFixed(2));

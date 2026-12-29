@@ -49,6 +49,7 @@
   })();
   var DUST = { city: ['#E6DAC8', '#BFB2A6', '#FFFFFF'], town: ['#E6DAC8', '#BFB2A6', '#FFFFFF'], desert: ['#F3D49A', '#E0A458', '#FFF0CF'], mountain: ['#FFFFFF', '#D9E6F5', '#A89AA0'], forest: ['#5FA05A', '#C9A06A', '#E8D3A4'], meadow: ['#7CC654', '#E8D3A4', '#F0E2B4'], sea: ['#FFFFFF', '#BFF6FF', '#7FE0F0'], hot: ['#FFD21E', '#FF7A1A', '#FFF0CF'], bits: ['#8A5A34', '#3E9A3A', '#57B545'], moon: ['#D9DCE8', '#A9ACBC', '#FFFFFF'], mars: ['#E8935A', '#C4562E', '#F6C79A'], stone: ['#8E7F86', '#C9BBC0', '#6E6268'], wall: ['#C96A44', '#FFE9C8', '#14121C'], glass: ['#FFFFFF', '#BFE4F8', '#2A3348'] };
   Object.keys(DUST).forEach(function (k) { DUST[k] = DUST[k].map(function (h) { var c = new T.Color(h); return [c.r, c.g, c.b]; }); });
+  var trek = null, saga = null, this_ = null;                                       // trek: the way between the worlds, see voyage.js
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   // a glowing path along the way you came
@@ -183,9 +184,20 @@
       if (epic) epic.clearPits(); land.travel('earth'); land.phase = phase; me.x = mod(x, SIZE); me.z = mod(z, SIZE); me.y = Math.max(me.air ? y : -99, Math.max(land.probe(me.x, me.z, hit, false).g, 0)); cam.y += me.y - y; cam.py = me.y; me.climb = false; me.place = null; g.dest = null; hud.world(); play.arrived('earth'); hud.big('Kinetic Island');
     }
   }
-  function depart(to, at) { // up through the sky, a flash, and down onto somewhere else
-    if (me.trip || me.lb || me.star || !OL.WORLDS[to]) return; if (play && !at && land.def.escape) play.note('escape', land.def.escape); me.trip = { t: 0, to: to, at: at || null, y: me.y, there: false }; me.canL = me.canE = 0; me.air = true; me.airT = 0; me.airDur = 1.5; me.climb = me.slam = false; me.water = false; if (epic) { epic.well.fall = null; if (me.beyond) epic.ages.landed(); } me.beyond = false; me.holdJ = me.focus = me.brake = me.up = 0;
-    me.accel = me.wasGo = me.wasPhased = false; whirl.on = 0; if (play) play.stopRace(); if (epic) epic.stopAll(); say('depart'); fx.fovV += 160; fx.shake(0.8); inp.jump = 0;
+  /** The barrier at orbit speed: the island turns out to be one small place on a whole Earth, and you are already running round it. */
+  function widen() {
+    var g = land.globe, q = epic.star.phase; if (!me.open) return; if (me.v < land.def.escape / Math.SQRT2 * 0.6 || land.id !== 'earth') { me.open = false; return; }
+    if (!g.ready || me.lb || me.trip || me.beyond || me.climb || me.star || me.holdJ > 0 || epic.hush || play.race() || (q && q !== 'shower')) return;
+    var p = mod(land.phase, 1), y = Math.max(0, land.probe(me.x, me.z, hit, true).g), x = land.wrap(me.x) / 111194.93, z = -land.wrap(me.z) / 111194.93, noon = Math.acos(clamp(Math.cos(2 * PI * p) / 2.4, -1, 1)) * 180 / PI; if (noon < 88) noon = Math.min(noon, 34); me.open = false;     // by day the Sun stands high enough to light all you are about to see
+
+    epic.clearPits(); land.travel('globe'); g.ax = me.x; g.az = me.z; g.setAt(z, x); g.sunLon = x + (p > 0.5 ? noon : -noon);       // the same place, at the same time of day
+    var n = Math.max(land.probe(me.x, me.z, hit, true).g, 0) - y; me.y += n; cam.y += n; cam.py += n; me.place = null; g.dest = null; whirl.on = 0; hud.world(); play.arrived('globe'); saga.mark('world'); say('widen');
+    g.wide = 1; hud.title('The whole Earth', 1, 'Orbit speed, ' + L.plainSpeed(Math.round(land.def.escape / Math.SQRT2)));
+    epic.shot({ dist: 34, pitch: 0.78, yaw: 0, fov: 92, in: 0.7, hold: 2.3, out: 2.2 }); fx.fovV += 120;
+  }
+  function depart(to, at, long) { // up through the sky, along the road of light, and down onto somewhere else
+    if (me.trip || me.lb || me.star || !OL.WORLDS[to]) return; if (play && !at && land.def.escape) play.note('escape', land.def.escape); me.trip = { t: 0, to: to, at: at || null, y: me.y, there: false, long: !!long }; trek.start(land.id, to, !!long); me.canL = me.canE = 0; me.air = true; me.airT = 0; me.airDur = 1.5; me.climb = me.slam = false; me.water = false; if (epic) { epic.well.fall = null; if (me.beyond) epic.ages.landed(); } me.beyond = false; me.holdJ = me.focus = me.brake = me.up = 0;
+    me.accel = me.wasGo = me.wasPhased = false; whirl.on = 0; if (play) play.stopRace(); if (epic) epic.stopAll(); say('depart', { long: !!long }); fx.fovV += 160; fx.shake(0.8); inp.jump = 0;
     for (var i = 0; i < 4; i++) fx.ring(mod(me.x, SIZE), me.y + 0.1 + i * 0.4, mod(me.z, SIZE), 1, 20 + 14 * i, 0.7 + 0.15 * i, 2, [1, 1, 1], 0.9, 0, 0, 0);
   }
   /** Never land on a roof: step out into the nearest street. */
@@ -197,15 +209,28 @@
   function clearest() {
     var best = 0, most = -1; for (var a = 0; a < 16; a++) { var y = a * PI / 8, r = 3; while (r < 160) { var p = land.probe(me.x - Math.sin(y) * r, me.z - Math.cos(y) * r, hit, false); if (p.kind === 1 || p.g < 0) break; r += 5; } if (r > most) { most = r; best = y; } } return best;
   }
-  var UP = 1.55, DOWN = 1.75;
+  // The way: up until the world below is a ball, along the road of light, and down through the fire. The menu takes the same way, quickly.
+  var PACE = { long: [1.7, 7.4, 1.95], quick: [1.0, 0.85, 1.4] }, TOP = 2600;
   function voyage(dt) {
-    var t = me.trip, k; t.t += dt; inp.jump = inp.slam = 0; me.air = true; me.vy = 0; me.turnAcc = 0;
+    var t = me.trip, P = t.long ? PACE.long : PACE.quick, k, i; t.t += dt; me.vy = 0; me.turnAcc = 0;
     if (!t.there) {
-      k = Math.min(1, t.t / UP); me.y = t.y + 2100 * k * k * k; me.v = Math.max(me.v, 900); for (var i = 0; i < 6; i++) puff(me.x + rnd(-0.6, 0.6), me.y - 1, me.z + rnd(-0.6, 0.6), rnd(-6, 6), -rnd(20, 90), rnd(-6, 6), 0.5, rnd(0.1, 0.5), pick(DUST.hot), 0.7, 0, 0);
-      if (k >= 1) { t.there = true; t.t = 0; fx.flash = reduce ? 0 : 1; var D = OL.WORLDS[t.to], at = t.at || { x: D.start[0], z: D.start[1], yaw: 0 }; if (epic) epic.clearPits(); land.travel(t.to); me.x = mod(at.x, SIZE); me.z = mod(at.z, SIZE); if (land.id === 'globe') { land.globe.ax = me.x; land.globe.az = me.z; land.globe.setAt(at.lat, at.lon); if (at.at) at.yaw = at.at.face !== undefined ? at.at.face : land.globe.wayTo(at.at).yaw; street(); if (at.free) at.yaw = clearest(); } me.yaw = cam.yaw = at.yaw || 0; me.v = 60; me.place = null; me.y = land.probe(me.x, me.z, hit, false).g + 1500; cam.y = me.y; cam.py = me.y; cam.clip = 0; if (play) play.arrived(t.to); hud.big(at.name || D.name); hud.world(); say('arrive', { world: t.to }); }
+      if (!t.space) {
+        inp.jump = inp.slam = 0; me.air = true; k = Math.min(1, t.t / P[0]); me.y = t.y + TOP * k * k * k; me.v = Math.max(me.v, 900); if (trek.on) trek.rise(dt, k);
+        for (i = 0; i < 6; i++) puff(me.x + rnd(-0.6, 0.6), me.y - 1, me.z + rnd(-0.6, 0.6), rnd(-6, 6), -rnd(20, 90), rnd(-6, 6), 0.5, rnd(0.1, 0.5), pick(DUST.hot), 0.7, 0, 0);
+        if (k < 1) return; if (trek.on) { t.space = true; t.t = 0; return; }
+      } else { me.air = trek.h > 0; me.airT += dt; var over = trek.run(dt, inp, P[1]); me.y = t.y + TOP + trek.h; me.lean += (-trek.vx * 0.022 - me.lean) * (1 - Math.exp(-dt * 9)); t.tag = trek.tag(); if (!over) return; }
+      arrive(t);
     } else {
-      k = Math.min(1, t.t / DOWN); var g = Math.max(land.probe(me.x, me.z, hit, false).g, -0.95), wet = g < 0; me.y = g + 1500 * Math.pow(1 - k, 2.2); if (k >= 1) { me.trip = null; me.y = g; me.vy = -70; me.v = 5; me.passed = 0; me.slam = true; me.fellFrom = g + 170; me.water = wet; me.soft = !!(t.at && t.at.at); if (wet) splash(1); touchdown(); me.soft = false; cam.settle = 1.8; }
+      inp.jump = inp.slam = 0; me.air = true; k = Math.min(1, t.t / P[2]); var g = Math.max(land.probe(me.x, me.z, hit, false).g, -0.95), wet = g < 0; me.y = g + t.high * Math.pow(1 - k, 2.2); if (trek.on) trek.fall(dt, k); t.heat = smooth(0.12, 0.4, k) * (1 - smooth(0.86, 1, k)) * land.def.air; if (t.heat > 0.05) { fx.shake(0.05 * t.heat); for (i = 0; i < 5 * t.heat; i++) puff(me.x + rnd(-1.4, 1.4), me.y + rnd(0, 3), me.z + rnd(-1.4, 1.4), rnd(-9, 9), rnd(20, 90), rnd(-9, 9), rnd(0.3, 0.7), rnd(0.08, 0.4), pick(DUST.hot), 0.85, 0, 1, 0.8); }
+      if (k >= 1) { trek.stop(); me.trip = null; me.y = g; me.vy = -70; me.v = 5; me.passed = 0; me.slam = true; me.fellFrom = g + 170; me.water = wet; me.soft = !!(t.at && t.at.at); if (wet) splash(1); touchdown(); me.soft = false; cam.settle = 1.8;
+        if (t.long && (inp.go || Math.hypot(inp.x, inp.z) > 0.12)) { me.v = me.vSet = 620; me.eta = R.push(620); } }       // you came down running, and you still are
     }
+  }
+  /** The next world is all there is to see: swap it in underneath, and fall. */
+  function arrive(t) {
+    var D = OL.WORLDS[t.to], at = t.at || { x: D.start[0], z: D.start[1], yaw: 0 }; t.there = true; t.t = 0; t.tag = ''; if (!trek.on) fx.flash = reduce ? 0 : 1; if (epic) epic.clearPits(); land.travel(t.to); me.x = mod(at.x, SIZE); me.z = mod(at.z, SIZE);
+    if (land.id === 'globe') { land.globe.ax = me.x; land.globe.az = me.z; land.globe.setAt(at.lat, at.lon); if (at.at) at.yaw = at.at.face !== undefined ? at.at.face : land.globe.wayTo(at.at).yaw; street(); if (at.free) at.yaw = clearest(); }
+    me.yaw = cam.yaw = at.yaw || 0; me.v = 60; me.lean = 0; me.place = null; t.high = trek.on ? 2100 : 1500; me.y = land.probe(me.x, me.z, hit, false).g + t.high; cam.y = me.y; cam.py = me.y; cam.clip = 0; if (play) play.arrived(t.to); hud.big(at.name || D.name); hud.world(); say('arrive', { world: t.to, long: !!t.long });
   }
 
   // -------------------------------------------------------------------- one step of time in the open world
@@ -298,14 +323,14 @@
     if (me.holdJ > 0.35) fx.shake(0.02);
     if (!me.beyond) me.told = false; else if (land.id === 'globe' && me.holdJ > 0.05 && !me.told) { me.told = true; hud.toast('Running back in time', 'Needs ' + epic.ages.need + ' light shards', 'You have ' + epic.ages.power()); }
     if (me.holdJ >= LEAVE && near) { me.lb = 1; me.lbT = me.holdJ = 0; me.spent = true; me.foot = false; epic.light('drain'); }
-    else if (me.holdJ >= LEAVE) depart(land.def.next);
+    else if (me.holdJ >= LEAVE) depart(land.def.next, null, true);
   }
 
   // ------------------------------------------------------------------------------- the two great barriers
   function barriers(rdt) {
     var v = me.v, i;
     var sound = land.def.sound;                                  // 0 where there is no air to carry it
-    epic.barriers(rdt); if (v < (sound || MACH) * 0.62) me.boomed = me.choked = false;
+    epic.barriers(rdt); widen(); if (v < (sound || MACH) * 0.62) me.boomed = me.choked = false;
     // light: the world drains, holds its breath, and breaks
     if (me.lb) {
       me.lbT += rdt;
@@ -350,12 +375,12 @@
     trail.draw(me.x, me.z, fx.t, 0.35 + 1.5 * f, epic.ages.still() ? 0 : k, v > C * 0.1 ? hue('#5B8CFF') : play ? play.trail[0] : hue('#FF5A1F'), v > C * 0.1 ? hue('#FFFFFF') : play ? play.trail[1] : hue('#FFE9A0'), stay); storm(sdt);
     // air, vapour, heat: these ride along with the runner
     var thin = land.def.air, air = smooth(230, 420, v) * thin * (on ? 1 : 0) * (1 - fx.drain) * 0.8; fx.wU.uA.value = air; fx.wMesh.visible = air > 0.01; fx.wU.uCone.value = smooth(800, 1100, v); var tight = epic.bar === 1 ? epic.b * epic.b : 0; fx.wU.uTight.value = tight;
-    var heat = smooth(4200, 12000, v) * thin * (1 - fx.drain) * (1 - 0.35 * smooth(1e6, 1e8, v)), vap = (smooth(800, 1150, v) * (1 - smooth(1500, 4200, v)) + tight * 0.8) * thin, bA = on && !epic.ages.still() ? Math.min(1.2, Math.max(heat * 0.85, vap * 0.75)) : 0, bw = fx.bow, B = bw.u; bw.m.visible = bA > 0.02;
+    var fire = me.trip ? me.trip.heat || 0 : 0, heat = fire * 1.5 + (me.trip ? 0 : 1) * smooth(4200, 12000, v) * thin * (1 - fx.drain) * (1 - 0.35 * smooth(1e6, 1e8, v)), vap = (smooth(800, 1150, v) * (1 - smooth(1500, 4200, v)) + tight * 0.8) * thin, bA = on && !epic.ages.still() ? Math.min(1.2, Math.max(heat * 0.85, vap * 0.75)) : 0, bw = fx.bow, B = bw.u; bw.m.visible = bA > 0.02;
     if (bw.m.visible) { var q = lerp(1.25, 0.86, tight); B.uA.value = bA; B.uPos.value.set(0, 1.05, -1.75 + 0.2 * tight); B.uSc.value.set(q, q * 1.08, 2.7 + heat); B.uTr.value = tight * 1.5 + heat * 0.3; if (heat > vap) { B.uC1.value.copy(hue('#FFE9B0')); B.uC2.value.copy(hue(v > C * 0.1 && !me.beyond ? '#6FA0FF' : '#FF6A14')); B.uAdd.value = 0.5; } else { B.uC1.value.copy(hue('#FFFFFF')); B.uC2.value.copy(hue('#FFFFFF')); B.uAdd.value = 0; } }
     epic.press(bw, on);
     acc.ember += sdt * heat * 46 * (on ? 1 : 0); while (acc.ember >= 1) { acc.ember -= 1; i = Math.random() * 2 * PI; puff(me.x + rx * Math.cos(i) * 0.7 - dx * rnd(0, 5), me.y + 1 + Math.sin(i) * 0.9, me.z + rz * Math.cos(i) * 0.7 - dz * rnd(0, 5), rx * Math.cos(i) * 4 + dx * w * 0.1, Math.sin(i) * 3 + 1, rz * Math.cos(i) * 4 + dz * w * 0.1, rnd(0.3, 0.8), rnd(0.03, 0.09), pick(DUST.hot), 0.8, 0, 1, 0.8); }
     var boost = me.accel && me.v > 30 && !epic.ages.still() ? 1 : 0; me.flame = (me.flame || 0) + (boost * smooth(2e5, 4e6, v) * 0.5 - (me.flame || 0)) * (1 - Math.exp(-rdt * 6)); var fl = fx.flame; fl.m.visible = me.flame > 0.02; if (fl.m.visible) { var F = fl.u; F.uA.value = me.flame; F.uPos.value.set(0, 1.02, 0.35); F.uSc.value.set(1, 1.35, 2.2); F.uTr.value = 0.8; F.uFl.value = 1; F.uC1.value.copy(hue(v > C * 0.1 ? '#4F7BFF' : '#FF5A14')); F.uC2.value.copy(hue('#FFF6D8')); F.uAdd.value = 0.35; }
-    runner.rimC.value.copy(hue(epic.ages.log > 13 ? '#FFFFFF' : v > C * 0.1 ? '#8FB4FF' : '#FF7A1A')); runner.rimU.value = on ? Math.max(epic.ages.log > 0 ? land.globe.age.end * 1.2 : 0, smooth(C * 0.05, C * 0.12, v) * 0.85 * (1 - fx.drain), heat * 0.5) : 0;
+    runner.rimC.value.copy(hue(epic.ages.log > 13 ? '#FFFFFF' : v > C * 0.1 ? '#8FB4FF' : '#FF7A1A')); runner.rimU.value = on ? Math.max(saga.glow, epic.ages.log > 0 ? land.globe.age.end * 1.2 : 0, smooth(C * 0.05, C * 0.12, v) * 0.85 * (1 - fx.drain), heat * 0.5) : 0;
     sparks(sdt, reduce || !on || epic.ages.still() ? 0 : smooth(1800, 30000, v) * (1 - fx.drain), v > C * 0.05); rivals(sdt, on);
     // speed lines
     var s = fx.sU; s.uPh.value = (s.uPh.value + Math.min(w, 900) * sdt * 1.1) % 18000; s.uAmt.value = clamp((f - 0.1) * 1.05, 0, 1) * (on && !epic.ages.still() ? 1 : 0) * (1 - 0.9 * fx.drain) * (reduce ? 0.3 : 1) * fx.lite; s.uLen.value = 1.2 + Math.min(w, 1500) * 0.03; s.uA.value = lerp(0.25, 0.8, f); s.uSpace.value = 1; s.uC1.value.copy(hue(v > C * 0.1 ? '#8FC0FF' : '#FFFFFF')); s.uC2.value.copy(hue(v > C * 0.1 ? '#FF5A4A' : '#FFFFFF')); s.uAdd.value = v > C * 0.1 ? 0.7 : 0.1; fx.sMesh.visible = s.uAmt.value > 0.01;
@@ -370,6 +395,9 @@
     fx.flash = Math.max(0, fx.flash - rdt * 3.4); fx.shockT += Math.max(sdt, rdt * 0.4); fx.trauma = Math.max(0, fx.trauma - rdt * 1.5);
     var side = 1 - smooth(0.5, 1.4, Math.abs(angle(cam.yaw - me.yaw))); U.uBlur.value = red || !on ? 0 : (1 - 0.85 * epic.w) * (Math.pow(f, 1.1) * 0.72 + (me.accel ? 0.05 : 0)) * side * (1 - fx.drain); U.uFr.value = red || !on ? 0 : (0.1 * f + 0.7 * f * f + fx.trauma * 0.7) * (1 - fx.drain);
     U.uVig.value = lerp(0.1, 0.36, f) * (1 - 0.6 * fx.beyond) + fx.drain * 0.3 + me.focus * 0.22 + epic.hush * 0.55; U.uDrain.value = clamp(fx.drain + me.focus * 0.32 + epic.hush * 0.8, 0, 1); U.uCrush.value = Math.max(fx.drain, epic.hush * 0.5); U.uFlash.value = red ? 0 : fx.flash; epic.suck += ((epic.hush && !red ? 1 : 0) - epic.suck) * (1 - Math.exp(-rdt * (epic.hush ? 9 : 30))); U.uSuck.value = epic.suck; U.uShock.value.set(fx.shockAt.x, fx.shockAt.y, fx.shockT * 2.1, fx.shockT < 0.9 && !red ? fx.shockK * (1 - fx.shockT / 0.9) : 0); U.uTint.value.set(0, 0, 0, 0);
+    // the glow of bright things, shafts from the Sun, the lens and a little film grain
+    var sd = land.skU.uSunD.value, low = fx.lite < 0.6, sun = land.id === 'well' ? 0 : 1; fx.glowing = !low; v.copy(sd).multiplyScalar(1000).add(camera.position).project(camera); sun *= v.z < 1 && sd.y > -0.12 ? 1 - smooth(1, 1.5, Math.max(Math.abs(v.x), Math.abs(v.y))) : 0; U.uSunP.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, sun * (1 - fx.beyond) * (1 - fx.drain)); U.uSunK.value.copy(land.U.uSunC.value);
+    U.uBl.value.set(low ? 0 : lerp(0.55, 0.85, f) * (red ? 0.5 : 1) * (1 - 0.7 * fx.beyond), low || red ? 0 : 0.55, low || red ? 0 : 1, red ? 0 : 0.013); U.uGrade.value.set(0.05, 0.2); U.uTm.value = fx.real;
     U.uBey.value = fx.beyond; if (me.beyond) U.uBeyC.value.lerp(hue(BEY[Math.floor(Math.max(0, Math.log(me.v / C) / Math.LN10)) % BEY.length]), 1 - Math.exp(-rdt * 3));
     if (fx.shardT >= 0) { fx.shardT += rdt; fx.gU.uTm.value = fx.shardT; if (fx.shardT > 1.9) { fx.shardT = -1; fx.glass.visible = false; } }
   }
@@ -382,11 +410,11 @@
     else {
       if (cam.look <= 0 && me.v > 1 && Math.abs(off) < 2.2) cam.yaw = angle(cam.yaw + off * (1 - Math.exp(-h * lerp(0.9, 4.2, smooth(6, 200, me.v))))); // swing in behind the runner
       if (cam.settle > 0) { cam.settle -= rdt; if (cam.look <= 0) cam.pitch += (0.15 - cam.pitch) * (1 - Math.exp(-h * 3.2)); }
-      if (cam.look <= 0 && me.v > 12) cam.pitch += ((me.trip ? 0.95 : me.climb ? -0.35 : me.air ? 0.3 : lerp(0.17, 0.11, f) + (land.id === 'globe' ? 0.36 * smooth(1, 4, Math.log(land.globe.S) / Math.LN10) : 0)) - cam.pitch) * (1 - Math.exp(-h * 1.8));
+      if (cam.look <= 0 && me.v > 12) cam.pitch += ((me.trip ? (me.trip.space && !me.trip.there ? lerp(0.13, 0.95, smooth(0.74, 0.97, trek.s)) : 0.95) : me.climb ? -0.35 : me.air ? 0.3 : lerp(0.17, 0.11, f) + (land.id === 'globe' ? 0.36 * smooth(1, 4, Math.log(land.globe.S) / Math.LN10) : 0)) - cam.pitch) * (1 - Math.exp(-h * (me.trip ? 3.6 : 1.8)));
     }
     fx.fovV += (-fx.fovKick * 120 - fx.fovV * 14) * h; fx.fovKick += fx.fovV * h; cam.lagV = (cam.lagV || 0) + (-cam.lag * 90 - (cam.lagV || 0) * 13) * h; cam.lag += cam.lagV * h;
     var tall = fx.asp < 1, fov = menu ? (tall ? 50 : 40) : lerp(58, reduce ? 72 : 104, Math.pow(f, 0.85)) * (tall ? 1.12 : 1) + (reduce ? 0 : clamp(fx.fovKick, -12, 26)) + (me.accel && !reduce ? 3 : 0); 
-    var want = menu ? (tall ? 6.4 : 4.6) : lerp(5.4, 7.6, f) + (me.accel ? 0.5 : 0) + (me.climb ? 2.5 : 0) + (me.air ? 1.2 : 0) + (me.trip ? 5 : 0); fov -= 9 * me.focus; var high = land.id === 'globe' ? smooth(1, 4.4, Math.log(land.globe.S) / Math.LN10) : 0; want += 23 * high; if (me.lb) { want = 3.6; fov = tall ? 66 : 54; } if (epic && epic.b > 0 && epic.cine()) { want -= 2.1 * epic.b * (1 - high); fov -= 17 * epic.b; } if (menu) cam.dist = want = want * Math.exp(5.55 * (1 - intro.e)); cam.dist += (want - cam.dist) * (1 - Math.exp(-h * (me.lb ? 3 : 4)));
+    var want = menu ? (tall ? 6.4 : 4.6) : lerp(5.4, 7.6, f) + (me.accel ? 0.5 : 0) + (me.climb ? 2.5 : 0) + (me.air ? 1.2 : 0) + (me.trip ? me.trip.space && !me.trip.there ? 1 : 5 : 0); fov -= 9 * me.focus; var high = land.id === 'globe' ? smooth(1, 4.4, Math.log(land.globe.S) / Math.LN10) : 0; want += 23 * high; if (me.lb) { want = 3.6; fov = tall ? 66 : 54; } if (epic && epic.b > 0 && epic.cine()) { want -= 2.1 * epic.b * (1 - high); fov -= 17 * epic.b; } if (menu) cam.dist = want = want * Math.exp(5.55 * (1 - intro.e)); cam.dist += (want - cam.dist) * (1 - Math.exp(-h * (me.lb ? 3 : 4)));
     cam.fov += (clamp(fov, 30, 118) - cam.fov) * (menu ? 1 : 1 - Math.exp(-h * (me.lb ? 3 : 9))); camera.fov = cam.fov;
     cam.y += clamp(me.y - (cam.py === undefined ? me.y : cam.py), -40, 40) * (me.air || me.climb ? 0.86 : 0.6 * (1 - smooth(300, 900, me.w))); cam.py = me.y; var gap = me.y - cam.y; cam.y += gap * (1 - Math.exp(-h * (12 + Math.abs(gap) * 0.6 + me.w * 0.02))); if (me.trip) cam.y = me.y; if (Math.abs(me.y - cam.y) > 60) cam.y = me.y - 60 * Math.sign(me.y - cam.y);
     // the short camera moves of the big moments are laid over the normal view, and always give it back
@@ -403,7 +431,7 @@
     var sh = menu ? 1.75 * Math.pow(D / (tall ? 6.4 : 4.6), 0.93) : 0, sx = Math.cos(cam.yaw) * sh, sz = -Math.sin(cam.yaw) * sh; if (tall) sx = sz = 0;
     camera.position.set(x - sx * 0, y, z); camera.up.set(0, 1, 0); _v.set(-bx * 6 + (menu ? sx * -1 * 0 : 0), ty - sp * 6 - down + (menu ? (tall ? -1.15 : -0.42) : 0), -bz * 6); if (menu) { _v.set(-sx, ty - (tall ? 1.35 : 0.5) * Math.pow(D / (tall ? 6.4 : 4.6), 0.9), -sz); }
     camera.lookAt(_v); var tr = reduce ? 0 : fx.trauma * fx.trauma, n = fx.real, buzz = reduce ? 0 : f * f * 0.012; camera.rotateX(wob(n, 9) * (tr * 0.05 + buzz)); camera.rotateY(wob(n, 3) * (tr * 0.05 + buzz)); camera.rotateZ((reduce ? 0 : wob(n, 7) * tr * 0.06) + me.lean * (reduce ? 0.08 : 0.24));
-    camera.far = land.id === 'globe' || (!me.beyond && me.v > C * 0.05) ? 60000 : 9000; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.far = me.trip || land.id === 'globe' || (!me.beyond && me.v > C * 0.05) ? 60000 : 9000; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
 
   // ------------------------------------------------------------------------------------------------ HUD
@@ -464,7 +492,7 @@
       var db = touch && epic.doors.carrying() && !epic.doors.why(); if (db !== O.db) { O.db = db; $('doorBtn').hidden = !db; }
       var film = epic.busy > 0; if (film !== O.film) { O.film = film; game.classList.toggle('film', film); } showToasts(dt); clocks(dt); if (tick++ % 3) return; map(f); if (play) put('chip', play.chip); var bare = land.id === 'globe' || land.id === 'well'; if (bare !== O.bare) { O.bare = bare; $('gems').classList.toggle('bare', bare); }
       put('dist', L.formatDistance(me.km)); put('best', land.id === 'well' ? epic.well.far() : land.id === 'globe' ? clockText(land.globe.localTime()) + ' local time' : best > 10 ? 'Best ' + L.speedText(best) : ''); target(); star(); var pl = land.place(me.x, me.z); if (pl !== me.place) { me.place = pl; put('placeName', pl.name); }
-      var n = L.THINGS[me.passed]; put('nextName', n ? n.name : 'Nothing left'); put('nextSpeed', n && n.kmh <= C ? L.speedText(n.kmh) : '');
+      var n = L.THINGS[me.passed]; put('nextName', n ? n.name : 'Nothing left'); put('nextSpeed', n && n.kmh <= C ? L.speedText(n.kmh) : ''); var sl = saga.line(); put('sagaDo', sl); if (O.saga_ !== !!sl) { O.saga_ = !!sl; $('saga').hidden = !sl; }
       var h = ''; if (mode === 'run' && !me.lb && !me.trip) { if (did.go < 1.2 && me.t > 1.5) h = 'go'; else if (did.go >= 1.2 && !did.jump && me.v > 45) h = 'jump'; else if (did.jump && !did.stop && me.v > 400 && !me.accel) h = 'stop'; else if (did.stop && !did.focus && me.v > 900 && !me.beyond) h = 'focus'; if (me.v >= land.def.escape && !me.beyond && !me.trip && did.leap < 2) h = 'leap'; if (me.near && !me.beyond && did.light < 3) h = 'light'; else if (h === 'leap' && me.eta > 1) h = ''; if (epic.ages.able() && !inp.jumpHeld && did.back < 3) h = 'back'; if (land.id === 'well' && epic.well.r < 2.6 && !epic.well.held && did.hold < 2 && me.v < 3e7) h = 'hold'; if (epic.well.fall) h = ''; }
       if (O.star_) h = '';
       if (h && h === hintOn) { if ((hintT += 1) > 160) { hintT = 0; if (h === 'jump') did.jump = 1; if (h === 'stop') did.stop = 1; if (h === 'focus') did.focus = 1; if (h === 'leap') did.leap++; if (h === 'light') did.light++; if (h === 'back') did.back++; if (h === 'hold') did.hold++; } } else hintT = 0;
@@ -708,13 +736,15 @@
     // the runner is posed standing at zero, then set down in the world
     body.u = Math.max(me.w, 0.02); body.v = v; body.jumpT = me.air ? me.airT : -1; body.jumpDur = me.airDur; body.slam = me.slam; body.slideT = me.brake > 0.3 && v > 45 && !me.air ? 0.3 : 0; if (body.slideT && !me.sliding) runner.slide(500); me.sliding = !!body.slideT; body.wind = mode === 'menu' ? 11 : v < 12 ? 1 + v * 0.5 : 9 + 6 * smooth(12, 60, v) + 75 * f;
     rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true); opt.menu = false; runner.update(sdt, dt, body, f, opt);
-    var tilt = me.climb ? PI / 2 : me.trip ? (me.trip.there ? -0.25 : 1.15) : 0; if (!me.climb && !me.air && !me.trip && v < 3200) { var g1 = land.ground(me.x + dx * 1.2, me.z + dz * 1.2) - land.ground(me.x, me.z); tilt = clamp(Math.atan(g1 / 1.2) * 0.35, -0.3, 0.3); } me.tilt += (tilt - me.tilt) * (1 - Math.exp(-dt * 16));
+    var tilt = me.climb ? PI / 2 : me.trip ? (me.trip.there ? (trek.on && me.trip.t < (me.trip.long ? 1.62 : 1.12) ? -1.2 : -0.1) : me.trip.space ? 0 : 1.15) : 0; if (!me.climb && !me.air && !me.trip && v < 3200) { var g1 = land.ground(me.x + dx * 1.2, me.z + dz * 1.2) - land.ground(me.x, me.z); tilt = clamp(Math.atan(g1 / 1.2) * 0.35, -0.3, 0.3); } me.tilt += (tilt - me.tilt) * (1 - Math.exp(-dt * 16));
     rig.position.set(0, me.y, 0); rig.rotation.set(me.tilt, me.yaw, me.lean * 0.8); rig.updateMatrixWorld(true);
     var hgt = me.y - Math.max(land.probe(me.x, me.z, hit, me.climb || me.inside).g, me.water ? 0 : -9); runner.shadow.visible = !me.climb && hgt < 40 && !me.water; runner.shadow.position.y = 0.04 - Math.max(0, hgt); var sc = 1 + hgt * 0.05; runner.shadow.scale.set(sc, sc, 1); runner.shadow.material.opacity = 0.36 * clamp(1 - hgt / 40, 0, 1);
     epic.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz)); effects(sdt, dt, f, ox, oz); view(dt, sdt, f);
-    var sp = Math.max(smooth(C * 0.02, C * 0.14, v) * (1 - fx.beyond), me.trip ? (me.trip.there ? 1 - smooth(0.1, 1, me.trip.t / DOWN) : smooth(0.25, 0.95, me.trip.t / UP)) : 0, land.id === 'globe' ? land.globe.space : 0); lo.dt = sdt; lo.v = v; lo.space = Math.max(sp, fx.beyond * 0.0); lo.bow = smooth(C * 0.08, C * 0.45, v) * (me.beyond ? 0 : 1) * (1 - 0.0 * fx.drain); lo.beta = me.beyond || me.trip ? 0 : Math.min(v / C, 0.97); lo.dir.set(dx, 0.1, dz).normalize(); lo.mx = land.wrap(me.x - ox) * Math.min(1, 900 / Math.max(me.w, 1)); lo.mz = land.wrap(me.z - oz) * Math.min(1, 900 / Math.max(me.w, 1)); lo.lite = fx.lite < 0.6 ? 0.5 : fx.lite < 1 ? 0.68 : 1; land.update(me.x, me.z, lo); if (play) play.frame(dt, sdt, mode === 'run', lo.lite);
+    var sp = Math.max(smooth(C * 0.02, C * 0.14, v) * (1 - fx.beyond), me.trip ? (me.trip.there ? 1 - smooth(0.1, 0.9, me.trip.t / (me.trip.long ? 1.95 : 1.4)) : me.trip.space ? 1 : smooth(0.2, 0.9, me.trip.t / (me.trip.long ? 1.7 : 1))) : 0, land.id === 'globe' ? land.globe.space : 0); lo.dt = sdt; lo.v = v; lo.space = Math.max(sp, fx.beyond * 0.0); lo.bow = smooth(C * 0.08, C * 0.45, v) * (me.beyond ? 0 : 1) * (1 - 0.0 * fx.drain); lo.beta = me.beyond || me.trip ? 0 : Math.min(v / C, 0.97); lo.dir.set(dx, 0.1, dz).normalize(); lo.mx = land.wrap(me.x - ox) * Math.min(1, 900 / Math.max(me.w, 1)); lo.mz = land.wrap(me.z - oz) * Math.min(1, 900 / Math.max(me.w, 1)); lo.lite = fx.lite < 0.6 ? 0.5 : fx.lite < 1 ? 0.68 : 1; land.update(me.x, me.z, lo); lush.frame(sdt, fx.lite); saga.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); if (play) play.frame(dt, sdt, mode === 'run', lo.lite);
     screen(dt, sdt, f); if (mode === 'run') hud.update(f, dt);
-    aud.mode = mode === 'menu' ? 'menu' : 'run'; aud.p = p; aud.k = f; aud.v = v; aud.stage = me.stage; aud.x = clamp(me.lean, -1, 1); aud.airborne = me.air; aud.sliding = me.sliding; aud.build = epic.b; aud.bar = epic.bar; aud.charge = epic.charge; aud.star = land.id === 'earth' ? epic.star.heat : 0; aud.dark = Math.max(epic.ages.dark, land.id === 'well' ? (epic.well.fall ? 0.9 : 0.75 * epic.well.near) : 0); aud.timeScale = ts; aud.accel = me.accel; aud.air = land.def.air; aud.brake = me.brake; aud.water = me.water && !me.air; aud.climb = me.climb; aud.place = me.place ? (me.place.id === 'mars' ? 'desert' : me.place.id) : 'meadow'; if (me.focus > 0.5 !== !!me.focusOn) { me.focusOn = me.focus > 0.5; say('focus', { on: me.focusOn }); } aud.height = me.air ? Math.max(0, hgt) : 0; aud.night = land.id === 'moon' ? 0 : land.U.uNight.value; audio('update', dt, aud);
+    aud.mode = mode === 'menu' ? 'menu' : 'run'; aud.p = p; aud.k = f; aud.v = v; aud.stage = me.stage; aud.x = clamp(me.lean, -1, 1); aud.airborne = me.air; aud.sliding = me.sliding; aud.build = epic.b; aud.bar = epic.bar; aud.charge = epic.charge; aud.star = land.id === 'earth' ? epic.star.heat : 0; aud.dark = Math.max(epic.ages.dark, land.id === 'well' ? (epic.well.fall ? 0.9 : 0.75 * epic.well.near) : 0); aud.timeScale = ts; aud.accel = me.accel; aud.air = land.def.air; aud.brake = me.brake; aud.water = me.water && !me.air; aud.climb = me.climb; aud.place = me.place ? (me.place.id === 'mars' ? 'desert' : me.place.id) : 'meadow'; if (me.focus > 0.5 !== !!me.focusOn) { me.focusOn = me.focus > 0.5; say('focus', { on: me.focusOn }); } aud.height = me.air ? Math.max(0, hgt) : 0; aud.night = land.id === 'moon' ? 0 : land.U.uNight.value;
+    if (me.trip && mode === 'run') { var far = me.trip.space && !me.trip.there; aud.accel = !!far; aud.air = far ? 0 : land.def.air; aud.airborne = !far; if (far && me.trip.long) { aud.stage = 5; aud.p = 62; aud.k = 0.7 + 0.2 * Math.min(1, trek.boost); aud.height = 0; } aud.star = Math.max(aud.star, 0.95 * (me.trip.heat || 0)); }       // no wind between worlds, and a roar on the way in
+    audio('update', dt, aud);
     if (draw) fx.render();
   }
   // Lower the resolution when frames run slow, judged by the median of 60 frames so a single hitch never counts.
@@ -730,10 +760,17 @@
     else if (med > 21) { if (!firstMed) firstMed = med; if (pr > 0.6) { setRes(Math.max(0.6, pr * 0.82)); if (raised > 1) settled = true; } else if (med > firstMed * 0.92) { lowMed = med; setRes(maxPR); } else { fx.lite = 0.5; settled = true; } }
     else if (pr < maxPR && med < 17.6 && ++good > 9) { raised++; setRes(Math.min(maxPR, pr * 1.12)); }
   }
-  function loop(now) { requestAnimationFrame(loop); if (held) return; var raw = prev ? (now - prev) / 1000 : 1 / 60; prev = now; frame(Math.min(raw, 0.05), true); if (raw < 0.25) tuneRes(raw * 1000); }
+  var asked = false, retry = 0;
+  /** Build the Earth's own shaders in the background, while the island is still under your feet: made on first use they would stop everything at the best moment. */
+  function warmEarth() {
+    var g = land.globe, box = new T.Group(), tri = new T.PlaneGeometry(1, 1), seen = []; [g.mat].concat(g.air && g.air.material, g.lights && g.lights.material).forEach(function (m) { if (m && seen.indexOf(m) < 0) { seen.push(m); box.add(new T.Mesh(tri, m)); } });
+    try { renderer.setRenderTarget(fx.rt); if (renderer.compileAsync) renderer.compileAsync(box, camera, scene).catch(function () { /* built on first use instead */ }); } catch (e) { /* same */ } renderer.setRenderTarget(null);
+  }
+  function loop(now) { requestAnimationFrame(loop); if (held) return; var raw = prev ? (now - prev) / 1000 : 1 / 60; prev = now; if (!asked && mode === 'run' && me.t > retry && (me.v > 600 || me.t > 25)) { asked = true; land.globe.load().then(warmEarth).catch(function () { asked = false; retry = me.t + 60; }); }       // the whole Earth, fetched while you are still on the island
+    frame(Math.min(raw, 0.05), true); if (raw < 0.25) tuneRes(raw * 1000); }
   // build every shader now, on the title screen, so nothing hitches the first time an effect appears
   function warm() { try { renderer.setRenderTarget(fx.rt); renderer.compile(scene, camera); renderer.setRenderTarget(null); renderer.compile(fx.pScene, fx.pCam); } catch (e) { /* they are built on first use instead */ } }
-  var wanted = null, this_ = {
+  var wanted = null; this_ = {
     me: me, land: land, scene: scene, fx: fx, cam: cam, runner: runner, store: store, say: say, toast: hud.toast, card: hud.card, camera: camera, big: hud.big, title: hud.title, label: hud.label, later: later, play: function () { return play; }, dust: dustOf, puff: puff, beat: function () { return audio('beat'); },
     /** Particles that keep pace with the runner. x to the right, z behind, and speeds in the same directions. */
     ride: function (x, y, z, vx, vy, vz, life, size, c, add, grav, shape, stretch) { var s = -Math.sin(me.yaw), k = -Math.cos(me.yaw), g = Math.max(land.ground(me.x, me.z), me.y - 2); fx.emit(mod(me.x - k * x - s * z, SIZE), g + y, mod(me.z + s * x - k * z, SIZE), s * (me.w - vz) - k * vx, vy, k * (me.w - vz) + s * vx, life, size, c, add, grav, 0.12, 0, 0, shape, stretch || 0); },
@@ -762,6 +799,8 @@
       play.relocate();
     }
   };
+  this_.rig = rig; this_.hit = function (id) { if (id === 'orbit' && land.id === 'earth') me.open = true; }; this_.trek = trek = OL.Voyage(this_); this_.saga = saga = OL.Saga(this_);
+  var lush = OL.Lush({ me: me, land: land, scene: scene }); this_.cold = lush.cold.concat(saga.cold); trek.warm(true); later(function () { trek.warm(false); }, 250);
   land.globe.runner = me; epic = this_.epic = OL.Epic(this_);
   play = OL.Play(this_);
   warm();
@@ -769,7 +808,7 @@
   requestAnimationFrame(loop);
 
   OL.debug = {
-    play: play, epic: epic, intro: intro, depart: depart, whirl: whirl, me: me, cam: cam, land: land, fx: fx, runner: runner, inp: inp,
+    play: play, epic: epic, trek: trek, saga: saga, intro: intro, depart: depart, whirl: whirl, me: me, cam: cam, land: land, fx: fx, runner: runner, inp: inp,
     hold: function (on) { held = !!on; prev = 0; if (held) { pr = maxPR; resize(); } }, start: function () { if (mode === 'menu') begin(); }, bot: function (fn) { bot = fn; },
     sim: function (sec, each) { for (var n = Math.round(sec * 60); n > 0; n--) { if (each && each() === false) return false; frame(1 / 60, false); } return true; },
     step: function (sec, dt) { dt = dt || 1 / 60; for (var n = Math.max(1, Math.round(sec / dt)); n > 0; n--) frame(dt, n * dt < 1.5); }, // the last stretch is drawn in full: particles only reach the graphics card on drawn frames
