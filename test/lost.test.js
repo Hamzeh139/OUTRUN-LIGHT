@@ -51,22 +51,40 @@ function checks(exercise) {
 const HELP = `const me = d.me, L = d.land, V = d.lost, B = d.epic.beasts, drive = keys => d.bot(i => Object.assign(i, {x:0, z:0, go:false, focus:false, brake:false, jumpHeld:false}, keys)), until = (f, sec) => { let n = 0; while (!f() && n++ < sec * 60) d.sim(1 / 60); return f(); };`;
 const page = fn => { const s = fn.toString(); runPage('(d, check) => {' + HELP + s.slice(s.indexOf('{') + 1)); };
 
-test('a new game begins among the dinosaurs, and only a new one', options, () => {
+test('every game begins among the dinosaurs, and you may leave at any time', options, () => {
   page((d, check) => {
-    check(V.due(), 'a new player'); d.start(true); drive({}); d.sim(1); check(L.id === 'lost' && V.on && V.stage === 'explore', 'in the valley: ' + L.id + ' ' + V.stage); let bad = 0; for (let i = 0; i < L.H.length; i++) if (!Number.isFinite(L.H[i])) bad++; check(!bad, 'broken ground: ' + bad); check(me.y > 2 && !me.water, 'on dry land: ' + me.y);
+    d.play.save.seen.lost = 1; d.start(true); drive({}); d.sim(1); check(L.id === 'lost' && V.on && V.stage === 'explore', 'in the valley: ' + L.id + ' ' + V.stage); let bad = 0; for (let i = 0; i < L.H.length; i++) if (!Number.isFinite(L.H[i])) bad++; check(!bad, 'broken ground: ' + bad); check(me.y > 2 && !me.water, 'on dry land: ' + me.y);
     check(['long', 'trike', 'runner', 'duck', 'anky'].every(k => B.herds.some(h => h.id === k)), 'five kinds near you: ' + B.herds.map(h => h.id)); check(L.water.visible && !L.carM.visible, 'a lake, and no cars'); check(L.sets[1].geometry !== L.sets[1].own, 'plants of that time');
     // the herds stay out of the water and do not run from somebody who walks
     drive({z:1}); d.sim(8); check(B.herds.every(h => h.mood !== 'run'), 'calm: ' + B.herds.map(h => h.mood)); check(B.herds.every(h => L.ground(h.x, h.z) > -0.3), 'on land'); check(V.pip === 1, 'a friend'); drive({}); d.sim(8); check(!d.aura.on, 'nothing menacing while you look around');
-    // out by the menu, at any time. After that a game starts today
+    // out by the menu, at any time
     document.getElementById('pauseBtn').click(); [...document.querySelectorAll('#tabs button')].find(b => b.textContent === 'Travel').click(); const out = [...document.querySelectorAll('#panel button')].find(b => b.textContent === 'Back to today'); check(!!out, 'a way out in the menu'); out.click(); d.sim(0.5);
-    check(L.id === 'earth' && !V.on && !V.due() && d.play.save.seen.lost === 1, 'today: ' + L.id); check(L.sets[1].geometry === L.sets[1].own && L.water.visible && L.carM.visible, 'the island is itself again'); check(!B.herds.length && B.panic === null, 'no herds here'); check(d.state().mode === 'run', 'running'); L.travel('moon'); check(!L.water.visible, 'no water on the Moon');
+    check(L.id === 'earth' && !V.on && d.play.save.seen.lost === 1, 'today: ' + L.id); check(L.sets[1].geometry === L.sets[1].own && L.water.visible && L.carM.visible, 'the island is itself again'); check(!B.herds.length && B.panic === null, 'no herds here'); check(d.state().mode === 'run', 'running'); L.travel('moon'); check(!L.water.visible, 'no water on the Moon');
   });
 });
 
-test('the last day goes by itself: hunted, a new star, fire, and today', options, () => {
+test('you can stay for ever, and the last day begins when you say so', options, () => {
   page((d, check) => {
     d.start(true); drive({}); d.sim(1); check(until(() => V.stage === 'hunted', 100), 'the hunter comes: ' + V.stage + ' ' + V.t); check(B.herds.some(h => h.id === 'rex' && h.close < 80), 'close'); d.sim(12); check(me.v < 40 && Number.isFinite(me.x) && V.on, 'it does not hurt you');
-    check(until(() => V.stage === 'star', 40), 'a new star: ' + V.stage); check(until(() => V.stage === 'run', 20), 'it lands'); check(B.panic !== null && V.wall > 1000, 'everything runs: ' + V.wall); let last = V.wall, back = 0; for (let n = 0; n < 60 && L.id === 'lost'; n++) { d.sim(0.25); if (V.wall > last + 0.01) back++; last = V.wall; } check(!back, 'the fire comes nearer to somebody who stands: ' + back); check(until(() => L.id === 'earth', 20), 'thrown into today: ' + V.wall); check(!V.on && !V.tag && B.panic === null && d.play.save.seen.lost === 1, 'and nothing left behind'); d.sim(3); check(L.id === 'earth' && me.y > 0, 'you stand in the meadow');
+    check(until(() => V.stage === 'explore', 45), 'and goes again: ' + V.stage); d.sim(120); check(L.id === 'lost' && V.stage !== 'star' && V.stage !== 'run', 'nobody throws you out: ' + V.stage);
+    document.getElementById('pauseBtn').click(); [...document.querySelectorAll('#tabs button')].find(b => b.textContent === 'Travel').click(); const star = [...document.querySelectorAll('#panel button')].find(b => b.textContent === 'Call the star'); check(!!star, 'a button in the menu'); star.click(); check(V.stage === 'star', 'a new star: ' + V.stage); check(!V.last(), 'only one'); check(until(() => V.stage === 'run', 20), 'it lands'); check(B.panic !== null && V.wall > 1000, 'everything runs: ' + V.wall);
+    let last = V.wall, back = 0; for (let n = 0; n < 60 && L.id === 'lost'; n++) { d.sim(0.25); if (V.wall > last + 0.01) back++; last = V.wall; } check(!back, 'the fire comes nearer to somebody who stands: ' + back); check(until(() => L.id === 'earth', 20), 'thrown into today: ' + V.wall); check(!V.on && B.panic === null && d.play.save.seen.lost === 1, 'and nothing left behind'); d.sim(3); check(L.id === 'earth' && me.y > 0, 'you stand in the meadow');
+  });
+});
+
+test('riding: up, off, any speed you like, and out of the valley', options, () => {
+  page((d, check) => {
+    d.start(true); drive({}); d.sim(1); const count = () => B.herds.reduce((n, h) => n + h.m.length, 0), go = id => { const h = B.herds.find(q => q.id === id && !q.ridden); if (!h) return null; const m = h.m[0]; m.s = 1; me.x = m.wx + 2; me.z = m.wz; me.y = L.ground(me.x, me.z); me.v = 0; d.sim(0.1); return h; };
+    // far from everything the button does what it always did
+    { const x = me.x, z = me.z; B.herds.forEach(h => { if (Math.hypot(L.wrap(h.x - x), L.wrap(h.z - z)) < 20) h.x += 40; }); d.sim(0.1); check(!V.act() && !V.riding, 'nothing to ride here'); }
+    for (const id of ['trike', 'duck', 'anky', 'long', 'runner', 'rex']) {
+      if (!B.herds.some(h => h.id === id)) B.add(id, me.x + 20, me.z, 0, id === 'rex' ? 1 : 3); d.sim(0.3); if (!go(id)) { check(false, 'no ' + id); continue; } check(/ride/.test(V.tag), id + ', the game says so: ' + V.tag); const n = count(); check(V.act() && V.riding && V.riding.id === id, 'on the ' + id); d.sim(1); const top = B.kinds[id].top; check(Math.abs(V.lift - top) < 0.8, id + ', on its back: ' + V.lift + ' of ' + top); check(count() === n, id + ', nobody lost: ' + count() + ' of ' + n);
+      drive({z:1, go:true}); d.sim(4); drive({}); const h = V.riding; check(h && Math.hypot(L.wrap(h.x - me.x), L.wrap(h.z - me.z)) < 3, id + ', under you'); check(me.v > 40, id + ', it runs: ' + me.v); drive({brake:true}); until(() => me.v < 2, 6); drive({}); check(V.act() && !V.riding && V.lift === 0 && me.air, id + ', off'); check(until(() => !me.air, 4), id + ', down again'); me.x += 60; d.sim(0.2);
+    }
+    // no limit: beyond sound on a T. rex, and out into today on its back
+    B.add('rex', me.x + 5, me.z, 0, 1); d.sim(0.1); go('rex'); V.act(); drive({z:1, go:true}); check(until(() => me.v > 2500, 30), 'faster than sound: ' + me.v); check(V.riding && Number.isFinite(V.lift), 'still up there'); drive({}); V.jump('earth'); d.sim(1); check(L.id === 'earth' && V.riding && V.riding.id === 'rex' && B.herds.length === 1, 'in Kinetic City on a T. rex: ' + B.herds.length); drive({brake:true}); until(() => me.v < 2, 8); drive({}); V.act(); d.sim(2); check(!V.riding && B.herds.length === 1, 'it stays with you'); go('rex'); check(V.act(), 'and up again');
+    // a journey between worlds takes only you
+    d.depart('moon'); d.sim(0.5); check(!V.riding && V.lift === 0, 'not to the Moon');
   });
 });
 

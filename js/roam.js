@@ -198,8 +198,8 @@
     g.wide = 1; hud.title('The whole Earth', 1, 'Orbit speed, ' + L.plainSpeed(Math.round(land.def.escape / Math.SQRT2)));
     epic.shot({ dist: 34, pitch: 0.78, yaw: 0, fov: 92, in: 0.7, hold: 2.3, out: 2.2 }); fx.fovV += 120;
   }
-  /** From the title. A new game begins in the Lost Valley, 66 million years ago. */
-  function enter() { begin(); if (lost.due()) lost.enter(); }
+  /** From the title. Every game begins in the Lost Valley, 66 million years ago. */
+  function enter() { if (lost.staged) { me.yaw = 0; me.slip = 0; } begin(); lost.enter(); }
   function depart(to, at, long) { if (lost && (to === 'lost' || land.id === 'lost') && !me.trip && !me.lb) { if (me.star) return; lost.jump(to, at); return; } // up through the sky, along the road of light, and down onto somewhere else
     if (me.trip || me.lb || me.star || !OL.WORLDS[to]) return; if (play && !at && land.def.escape) play.note('escape', land.def.escape); me.trip = { t: 0, to: to, at: at || null, y: me.y, there: false, long: !!long }; trek.start(land.id, to, !!long); me.canL = me.canE = 0; me.air = true; me.airT = 0; me.airDur = 1.5; me.climb = me.slam = false; me.water = false; if (mo) mo.reset(); if (epic) { epic.well.fall = null; if (me.beyond) epic.ages.landed(); } me.beyond = false; me.holdJ = me.focus = me.brake = me.up = 0;
     me.accel = me.wasGo = me.wasPhased = false; whirl.on = 0; if (play) play.stopRace(); if (epic) epic.stopAll(); say('depart', { long: !!long }); fx.fovV += 160; fx.shake(0.8); inp.jump = 0;
@@ -280,7 +280,7 @@
     for (i = 0; i < n; i++) {
       var nx = me.x + dx * d, nz = me.z + dz * d; land.probe(nx, nz, hit, ghost); var g = hit.g;
       if (hit.kind === 1 && g > me.y + 0.7) {
-        var meet = me.v < 45 ? 'solid' : mo.meet(me.x, me.z, nx, nz); if (meet === 'wall') break;
+        var meet = me.v < 45 || lost.riding ? 'solid' : mo.meet(me.x, me.z, nx, nz); if (meet === 'wall') break;
         if (meet === 'solid') { // a wall is a wall when you walk: slide along it
           land.probe(nx, me.z, hit, false); var okx = !(hit.kind === 1 && hit.g > me.y + 0.7); land.probe(me.x, nz, hit, false); var okz = !(hit.kind === 1 && hit.g > me.y + 0.7);
           if (okx && Math.abs(dx) > 0.05) nz = me.z; else if (okz && Math.abs(dz) > 0.05) nx = me.x; else { nx = me.x; nz = me.z; me.v *= Math.exp(-h * 9); }
@@ -434,7 +434,7 @@
     }
     fx.fovV += (-fx.fovKick * 120 - fx.fovV * 14) * h; fx.fovKick += fx.fovV * h; cam.lagV = (cam.lagV || 0) + (-cam.lag * 90 - (cam.lagV || 0) * 13) * h; cam.lag += cam.lagV * h;
     var tall = fx.asp < 1, fov = menu ? (tall ? 50 : 40) : lerp(58, reduce ? 72 : 104, Math.pow(f, 0.85)) * (tall ? 1.12 : 1) + (reduce ? 0 : clamp(fx.fovKick, -12, 26)) + (me.accel && !reduce ? 3 : 0); 
-    var want = menu ? (tall ? 6.4 : 4.6) : lerp(5.4, 7.6, f) + (me.accel ? 0.5 : 0) + (me.climb ? 2.5 : 0) + (me.air ? 1.2 : 0) + (me.trip ? me.trip.space && !me.trip.there ? 1 : 5 : 0); fov -= 9 * me.focus; var high = land.id === 'globe' ? smooth(1, 4.4, Math.log(land.globe.S) / Math.LN10) : 0; want += 23 * high; if (me.lb) { want = 3.6; fov = tall ? 66 : 54; } if (epic && epic.b > 0 && epic.cine()) { want -= 2.1 * epic.b * (1 - high); fov -= 17 * epic.b; } if (menu) cam.dist = want = want * Math.exp(5.55 * (1 - intro.e)); cam.dist += (want - cam.dist) * (1 - Math.exp(-h * (me.lb ? 3 : 4)));
+    var want = menu ? (tall ? 6.4 : 4.6) : lerp(5.4, 7.6, f) + (me.accel ? 0.5 : 0) + (me.climb ? 2.5 : 0) + (me.air ? 1.2 : 0) + (me.trip ? me.trip.space && !me.trip.there ? 1 : 5 : 0); fov -= 9 * me.focus; var high = land.id === 'globe' ? smooth(1, 4.4, Math.log(land.globe.S) / Math.LN10) : 0; want += 23 * high; if (me.lb) { want = 3.6; fov = tall ? 66 : 54; } if (epic && epic.b > 0 && epic.cine()) { want -= 2.1 * epic.b * (1 - high); fov -= 17 * epic.b; } if (menu) cam.dist = want = want * Math.exp(5.55 * (1 - intro.e)); else if (lost.lift > 0.1) want += lost.lift * 1.15; cam.dist += (want - cam.dist) * (1 - Math.exp(-h * (me.lb ? 3 : 4)));
     cam.fov += (clamp(fov, 30, 118) - cam.fov) * (menu ? 1 : 1 - Math.exp(-h * (me.lb ? 3 : 9))); camera.fov = cam.fov;
     cam.y += clamp(me.y - (cam.py === undefined ? me.y : cam.py), -40, 40) * (me.air || me.climb ? 0.86 : 0.6 * (1 - smooth(300, 900, me.w))); cam.py = me.y; var gap = me.y - cam.y; cam.y += gap * (1 - Math.exp(-h * (12 + Math.abs(gap) * 0.6 + me.w * 0.02))); if (me.trip) cam.y = me.y; if (Math.abs(me.y - cam.y) > 60) cam.y = me.y - 60 * Math.sign(me.y - cam.y);
     // the short camera moves of the big moments are laid over the normal view, and always give it back
@@ -443,7 +443,7 @@
     if (!menu) { var steep = 0; if (me.w < 120 && !me.air && !me.climb && !me.trip && !me.water && !me.inside && !me.lb && !(land.id === 'globe' && land.globe.S > 1.4)) { var ux = Math.sin(yaw) * 4, uz = Math.cos(yaw) * 4, up_ = Math.atan((land.ground(me.x + ux, me.z + uz) - land.ground(me.x - ux, me.z - uz)) / 8); steep = Math.sign(up_) * Math.max(0, Math.abs(up_) - 0.2) * 0.62 * (1 - smooth(30, 120, me.w)) * (1 - (cam.pit || 0)); } cam.slope = (cam.slope || 0) + (steep - (cam.slope || 0)) * (1 - Math.exp(-h * 2.6)); pitch = clamp(pitch + cam.slope * (q ? 1 - q.w : 1), -1.2, 1.3); }
     // straight after a kick the wall is still behind you: swing to the side with more room, instead of being squeezed against your back
     var kicked = !menu && mo.kickT > 0 && !me.wall && !me.climb; if (!menu) { var sw = kicked ? roomy(yaw, pitch, Math.min(dist, 6)) : 0; cam.side = (cam.side || 0) + (sw - (cam.side || 0)) * (1 - Math.exp(-h * (kicked ? 11 : 3.2))); if (Math.abs(cam.side) < 0.002) cam.side = 0; yaw += cam.side; }
-    var cp = Math.cos(pitch), sp = Math.sin(pitch), bx = Math.sin(yaw) * cp, bz = Math.cos(yaw) * cp, ty = cam.y + (q && q.eye ? lerp(1.55, q.eye, q.w) : 1.55) + cam.lag * 0.35, D = dist, i;
+    var cp = Math.cos(pitch), sp = Math.sin(pitch), bx = Math.sin(yaw) * cp, bz = Math.cos(yaw) * cp, ty = cam.y + (menu ? 0 : lost.lift) + (q && q.eye ? lerp(1.55, q.eye, q.w) : 1.55) + cam.lag * 0.35, D = dist, i;
     // never put the camera inside a wall or under a hill
     if (mo.on && mo.on.top && !menu) { ty = Math.min(ty, mo.on.top - 0.9); if (mo.on.c.y > 5) { pitch = clamp(pitch, -0.05, 0.05); cp = Math.cos(pitch); sp = Math.sin(pitch); bx = Math.sin(yaw) * cp; bz = Math.cos(yaw) * cp; ty = mo.on.top - 1.9; } }
     if (!menu) { for (i = 1; i <= 6; i++) { var r = D * i / 6; land.probe(me.x + bx * r, me.z + bz * r, tch, me.v > 3200 || me.inside); if (tch.kind === 1 && tch.g > ty + sp * r) { var lo_ = r - D / 6, hi_ = r; for (var b_ = 0; b_ < 4; b_++) { r = (lo_ + hi_) / 2; land.probe(me.x + bx * r, me.z + bz * r, tch, false); if (tch.kind === 1 && tch.g > ty + sp * r) hi_ = r; else lo_ = r; } D = Math.max(0.3, lo_ - 0.35); break; } } cam.clip = Math.min(D, (cam.clip || D) + h * (q ? 14 + 400 * q.w : kicked ? 55 : 14)); D = cam.clip; cam.tight = (cam.tight || 0) + ((kicked || me.climb ? smooth(4.4, 2.0, D) : 0) - (cam.tight || 0)) * (1 - Math.exp(-h * 14)); if (cam.tight > 0.002) camera.fov = Math.min(112, camera.fov + 30 * cam.tight); }
@@ -528,7 +528,7 @@
   // ---------------------------------------------------------------------------------------------- input
   var keys = {}, touch = false, KEY = MO.keyMap(MO.KEYS), PADK = MO.PADS, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, drag = { id: null, x: 0, y: 0 }, goHeld = false, focusHeld = false, bot = null;
   var braking = false, jumpTouch = false, actTouch = false, padWas = [], holds = [];
-  function act() { inp.act = 0.12; }
+  function act() { if (mode === 'run' && lost.act()) return; inp.act = 0.12; }
   /** The name of the control for something, on whatever you are playing with. */
   function keyFor(a) { if (touch) return { go: 'Accelerate', jump: 'Jump', act: 'Dash / Slide', slam: 'Slam', focus: 'Focus', brake: 'Pull the stick down', again: 'Again', door: 'Place door' }[a]; if (a === 'brake') return padOn ? 'LT' : 'S'; if (padOn) return a === 'go' ? 'RT' : MO.padName(PADK[a]); return MO.keyName(play.save.opt.keys[a]); }
   /** New keys from the menu take effect at once. */
@@ -612,7 +612,7 @@
   // One key starts the game at any moment, and the camera then swings round behind the runner from wherever it is.
   var intro = { t: -0.3, e: 0, hit: false, gust: 9 };
   function opening(dt) {
-    intro.t += dt; land.phase = 0.805; var still = reduce || (play && play.save.opt.cine === false); intro.e = still ? 1 : 1 - Math.pow(1 - clamp(intro.t / 7, 0, 1), 2.3);
+    intro.t += dt; if (!held && !lost.staged && intro.t > -0.26) lost.title(); land.phase = 0.805; var still = reduce || (play && play.save.opt.cine === false); intro.e = still ? 1 : 1 - Math.pow(1 - clamp(intro.t / 7, 0, 1), 2.3);
     if (intro.t > 0 && !intro.up) { intro.up = true; $('start').classList.add('in'); }
     if (intro.t > 0.62 && !intro.hit) { intro.hit = true; if (!still) { fx.shock(1.1, 0.27, 0.6); fx.shake(0.5); epic.front({ v: 620, w: 60, amp: 16, push: 1.2, k: 0.9, life: 5, r: 40, col: [1, 0.9, 0.7] }); epic.openSky(4.8, 60); } }
     if ((intro.gust -= dt) < 0) { intro.gust = 7; epic.front({ x: rnd(-300, 300), z: -420, v: 130, w: 34, amp: 0.5, push: 0.32, k: 0.22, life: 8, col: [0.5, 0.5, 0.4] }); }
@@ -779,9 +779,9 @@
     var v = me.v, p = v > 10 ? L.chargeFor(v) : 0, f = v > 10 ? L.intensity(p) : 0, dx = -Math.sin(me.yaw), dz = -Math.cos(me.yaw);
     // the runner is posed standing at zero, then set down in the world
     body.u = Math.max(me.w, 0.02); body.v = v; mo.frame(dt, sdt, mode === 'run'); body.drift = mo.mode === 'drift' || mo.k > 0.1 ? mo.side * mo.k : 0; body.wall = me.wall ? me.wall.side : 0; body.gl = body.gr = 0; if (v < 1 && !me.air && !me.climb && !me.water && mode === 'run' && !me.trip) { var fx_ = Math.cos(me.yaw) * 0.12, fz_ = -Math.sin(me.yaw) * 0.12; body.gl = land.probe(me.x - fx_, me.z - fz_, hit, false).g - me.y; body.gr = land.probe(me.x + fx_, me.z + fz_, hit, false).g - me.y; } body.jumpT = me.air && !me.wall ? me.airT : -1; body.jumpDur = me.airDur; body.slam = me.slam; body.slideT = mo.sliding() || (me.brake > 0.3 && v > 45 && !me.air && mo.mode !== 'drift') ? 0.3 : 0; if (body.slideT && !me.sliding) runner.slide(mo.sliding() ? 100 : 500); me.sliding = !!body.slideT; body.wind = mode === 'menu' ? 11 : v < 12 ? 1 + v * 0.5 : 9 + 6 * smooth(12, 60, v) + 75 * f;
-    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true); opt.menu = false; runner.update(sdt, dt, body, f, opt);
+    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true); opt.menu = false; if (lost.riding) { body.u = 0.02; body.v = 0; } runner.update(sdt, dt, body, f, opt);
     var tilt = me.climb ? PI / 2 : me.trip ? (me.trip.there ? (trek.on && me.trip.t < (me.trip.long ? 1.62 : 1.12) ? -1.2 : -0.1) : me.trip.space ? 0 : 1.15) : 0; if (!me.climb && !me.air && !me.trip && v < 3200) { var g1 = land.ground(me.x + dx * 1.2, me.z + dz * 1.2) - land.ground(me.x, me.z); tilt = clamp(Math.atan(g1 / 1.2) * 0.35, -0.3, 0.3); } me.tilt += (tilt - me.tilt) * (1 - Math.exp(-dt * 16));
-    rig.position.set((mo.ox || 0) * (mo.out || 0), me.y, (mo.oz || 0) * (mo.out || 0)); rig.rotation.set(me.tilt, me.yaw + me.slip, me.lean * (mo.mode === 'drift' ? 0.7 : 0.8) + mo.roll); rig.updateMatrixWorld(true);
+    rig.position.set((mo.ox || 0) * (mo.out || 0), me.y + lost.lift, (mo.oz || 0) * (mo.out || 0)); rig.rotation.set(me.tilt, me.yaw + me.slip, me.lean * (mo.mode === 'drift' ? 0.7 : 0.8) + mo.roll); rig.updateMatrixWorld(true);
     var hgt = me.y - Math.max(land.probe(me.x, me.z, hit, me.climb || me.inside).g, me.water ? 0 : -9); runner.shadow.visible = !me.climb && !me.wall && !mo.on && hgt < 40 && !me.water; runner.shadow.position.y = 0.04 - Math.max(0, hgt); var sc = 1 + hgt * 0.05; runner.shadow.scale.set(sc, sc, 1); runner.shadow.material.opacity = 0.36 * clamp(1 - hgt / 40, 0, 1) * (1 - 0.72 * shade.dark);
     epic.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz)); if (weather) { weather.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run', !held); react.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); power.frame(dt, sdt, mode === 'run'); lost.frame(dt, sdt, mode === 'run'); aura.frame(dt, sdt, mode === 'run', !held); life.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); } effects(sdt, dt, f, ox, oz); view(dt, sdt, f);
     var sp = Math.max(smooth(C * 0.02, C * 0.14, v) * (1 - fx.beyond), me.trip ? (me.trip.there ? 1 - smooth(0.1, 0.9, me.trip.t / (me.trip.long ? 1.95 : 1.4)) : me.trip.space ? 1 : smooth(0.2, 0.9, me.trip.t / (me.trip.long ? 1.7 : 1))) : 0, land.id === 'globe' ? land.globe.space : 0); lo.dt = sdt; lo.v = v; lo.space = Math.max(sp, fx.beyond * 0.0); lo.bow = smooth(C * 0.08, C * 0.45, v) * (me.beyond ? 0 : 1) * (1 - 0.0 * fx.drain); lo.beta = me.beyond || me.trip ? 0 : Math.min(v / C, 0.97); lo.dir.set(dx, 0.1, dz).normalize(); lo.mx = land.wrap(me.x - ox) * Math.min(1, 900 / Math.max(me.w, 1)); lo.mz = land.wrap(me.z - oz) * Math.min(1, 900 / Math.max(me.w, 1)); lo.lite = fx.lite < 0.6 ? 0.5 : fx.lite < 1 ? 0.68 : 1; land.update(me.x, me.z, lo); lush.frame(sdt, fx.lite); shade.frame(dt, land.wrap(me.x - shade.x), land.wrap(me.z - shade.z), fx.lite, draw); saga.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); if (play) play.frame(dt, sdt, mode === 'run', lo.lite);
@@ -850,7 +850,7 @@
   var shade = new OL.Shade({ renderer: renderer, scene: scene, me: me, land: land, fx: fx, small: small });
   var lush = OL.Lush({ me: me, land: land, scene: scene }); this_.cold = lush.cold.concat(saga.cold); trek.warm(true); later(function () { trek.warm(false); }, 250);
   land.globe.runner = me; epic = this_.epic = OL.Epic(this_);
-  var weather = this_.storm = OL.Storm(this_), react = this_.react = OL.React(this_), aura = this_.aura = OL.Aura(this_), power = this_.power = OL.Power(this_), life = this_.life = OL.Life(this_); lost = this_.lost = OL.Lost(this_); later(function () { lost.prepare(); }, 1500); this_.cold = this_.cold.concat(weather.cold, aura.cold, power.cold, life.cold, lost.cold);
+  var weather = this_.storm = OL.Storm(this_), react = this_.react = OL.React(this_), aura = this_.aura = OL.Aura(this_), power = this_.power = OL.Power(this_), life = this_.life = OL.Life(this_); lost = this_.lost = OL.Lost(this_); this_.cold = this_.cold.concat(weather.cold, aura.cold, power.cold, life.cold, lost.cold);
   mo = this_.mo = OL.Momentum(this_, { star: function () { return epic.star.grab(); }, launch: launch, touchdown: touchdown, gravity: gravity, pace: pace, SIZE: SIZE }); this_.keyFor = keyFor; this_.rekey = rekey; this_.capture = capture; this_.showInputs = showInputs;
   play = OL.Play(this_); drill = this_.drill = OL.Practice(this_); rekey(); showInputs();
   warm();
@@ -859,7 +859,7 @@
 
   OL.debug = {
     play: play, epic: epic, lost: lost, shade: shade, camera: camera, mo: mo, drill: drill, keyFor: keyFor, showInputs: showInputs, life: life, aura: aura, power: power, fxOn: fxOn, storm: weather, react: react, trek: trek, saga: saga, intro: intro, depart: depart, whirl: whirl, me: me, cam: cam, land: land, fx: fx, runner: runner, inp: inp,
-    hold: function (on) { held = !!on; prev = 0; if (held) { pr = maxPR; resize(); } }, start: function (all) { if (mode === 'menu') (all ? enter : begin)(); }, bot: function (fn) { bot = fn; },
+    hold: function (on) { held = !!on; prev = 0; if (held) { pr = maxPR; resize(); } }, start: function (all) { if (mode !== 'menu') return; if (all) { enter(); return; } if (land.id === 'lost') { lost.staged = false; land.travel('earth'); epic.beasts.clear(); me.x = OL.WORLDS.earth.start[0]; me.z = OL.WORLDS.earth.start[1]; me.yaw = 0; me.place = null; this_.settle(); play.relocate(); hud.world(); } begin(); }, bot: function (fn) { bot = fn; },
     sim: function (sec, each, dt) { dt = dt || 1 / 60; for (var n = Math.round(sec / dt); n > 0; n--) { if (each && each() === false) return false; frame(dt, false); } return true; },
     step: function (sec, dt) { dt = dt || 1 / 60; for (var n = Math.max(1, Math.round(sec / dt)); n > 0; n--) frame(dt, n * dt < 1.5); }, // the last stretch is drawn in full: particles only reach the graphics card on drawn frames
     put: function (x, z, yaw, v) { this.start(); mo.reset(); me.x = mod(x, SIZE); me.z = mod(z, SIZE); me.air = me.climb = false; me.vy = 0; me.up = 0; me.y = Math.max(0, land.probe(x, z, hit, v > 3200).g); me.yaw = cam.yaw = yaw; cam.y = me.y; cam.clip = 0; me.v = v || 0; me.w = pace(me.v); me.beyond = v > C; me.eta = v < C ? R.push(v || 0) : 0; me.vSet = me.v; me.factor = me.beyond ? 1 : R.factor(me.eta); me.boomed = me.choked = !!land.def.sound && v > land.def.sound; me.lb = me.canL = me.canE = 0; me.foot = false; fx.beyond = me.beyond ? 1 : 0; me.fellFrom = undefined; if (me.star) epic.star.letGo(); epic.sync(); },

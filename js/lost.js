@@ -1,11 +1,12 @@
 /* Outrun Light: the Lost Valley, where a new game begins. 66 million years ago, on the last day of the dinosaurs.
-   Walk between the herds, meet the animals, find a friend. Then something with teeth finds you, and then the sky falls. Outrun it, and you are
-   running today. Nothing here can hurt you or hold you: every step also happens by itself, and Travel in the menu leads out at any time. */
+   Every game starts here, and you can stay as long as you like: walk between the herds, meet the animals, find a friend, ride what you can
+   climb onto. Something with teeth comes by now and then. The star falls when you call it. Outrun the fire, and you are running today.
+   Nothing here can hurt you or hold you, and Travel in the menu leads out and back in at any time. */
 (function () {
   'use strict';
   var OL = window.OL, L = OL.logic, T = window.THREE;
   if (!T) return;
-  var K = OL.kit, part = K.part, clamp = L.clamp, lerp = L.lerp, smooth = L.smooth, PI = Math.PI, FIRE = [620, -1550, 900], LAKE = [-330, -250, 230];
+  var K = OL.kit, part = K.part, clamp = L.clamp, lerp = L.lerp, smooth = L.smooth, PI = Math.PI, FIRE = [-430, -1650, 900], LAKE = [-330, -250, 230];
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function angle(a) { return a - 2 * PI * Math.floor((a + PI) / (2 * PI)); }
   function river(z) { var a = z * 2 * PI / OL.landKit.SIZE; return -330 + 190 * Math.sin(a * 3) + 60 * Math.sin(a * 8 + 1); }
@@ -80,13 +81,13 @@
     }
 
     // ---- in and out
-    self.due = function () { var p = api.play(); return !!p && !p.save.seen.lost; };
-    self.prepare = function () { if (self.due()) { land.prepare('lost'); plants(); } };
+    function herds() { B.add('long', -30, -48, -0.9, 3); B.add('trike', -30, -4, 0.7, 4); B.add('runner', 6, -88, 1.2, 8); B.add('duck', -82, -30, -0.4, 6); B.add('anky', 60, 6, 1.9, 2); }
+    /** Behind the title: the same valley, at sunrise. */
+    self.staged = false; self.title = function () { self.staged = true; api.warp('lost', 0, 30, PI); herds(); document.getElementById('start').classList.add('wild'); };
     self.enter = function () {
-      api.warp('lost', 0, 30, 0); self.on = true; self.stage = 'explore'; self.t = 0; self.met = {}; self.n = 0; self.wall = 0; self.pip = 0; pp.seen = false; tick = hunt = calm = 0; B.panic = null; wall.visible = sky.visible = false; land.phase = 0.93;
-      B.add('long', -26, -46, -0.9, 3); B.add('trike', 34, -30, 0.7, 4); B.add('runner', 6, -88, 1.2, 8); B.add('duck', -78, -8, -0.4, 6); B.add('anky', 72, 22, 1.9, 2);
-      if (!api.reduced()) fx.doFlash(0.9); say('arrive', { world: 'earth' }); say('bellow', { k: 0.8 }); epic.shot({ dist: 30, pitch: 0.34, yaw: 0.75, fov: 74, in: 0.001, hold: 1.6, out: 3.4 }); api.title('66 million years ago', 1, 'The Lost Valley', true);
-      api.later(function () { if (self.on) api.toast('Explore', 'Meet the animals', 'Six kinds live here'); }, 6000); return true;
+      var fresh = !self.staged; self.staged = false; if (fresh) { api.warp('lost', 0, 30, 0); land.phase = 0.93; herds(); } self.on = true; self.hunts = 0; self.told = false; self.stage = 'explore'; self.t = 0; self.met = {}; self.n = 0; self.wall = 0; self.pip = 0; pp.seen = false; tick = hunt = calm = 0; B.panic = null; wall.visible = sky.visible = false;
+      if (fresh && !api.reduced()) fx.doFlash(0.9); say('arrive', { world: 'earth' }); say('bellow', { k: 0.8 }); if (fresh) epic.shot({ dist: 30, pitch: 0.34, yaw: 0.75, fov: 74, in: 0.001, hold: 1.6, out: 3.4 }); api.title('66 million years ago', 1, 'The Lost Valley', true);
+      api.later(function () { if (self.on) api.toast('Explore', 'Meet the animals', 'Six kinds live here. You can ride them'); }, 6000); return true;
     };
     /** Out of the valley. ran: you beat the fire. */
     self.leave = function (at, ran) {
@@ -94,13 +95,31 @@
       api.warp('earth', at ? at.x : OL.WORLDS.earth.start[0], at ? at.z : OL.WORLDS.earth.start[1], at ? at.yaw || 0 : 0, at ? 0 : 70); land.phase = 0.9; pp.seen = false; fx.doFlash(1); say('arrive', { world: 'earth' }); if (at) return;
       epic.shot({ dist: 16, pitch: 0.3, yaw: 0.5, fov: 80, in: 0.001, hold: 1.2, out: 2.6 }); api.title('Today', 1, '66 million years later', true); api.later(function () { if (land.id === 'earth') api.toast(ran ? 'You outran the end of the world' : 'Thrown through time', 'Kinetic Island', pal ? 'And Pip came along' : 'This is your time. Run anywhere'); }, 4200); if (first) say('saga', { kind: 'chapter', n: 1 });
     };
+    /** The last day begins when you say so. */
+    self.last = function () { if (!self.on || self.stage === 'star' || self.stage === 'run') return false; next('star'); dir = [-Math.sin(api.cam.yaw), -Math.cos(api.cam.yaw)]; api.toast('Look up', 'A new star', 'It was not there this morning'); say('star', { phase: 'near' }); return true; };
+
+    // ---- riding: you move as always, and the animal is under you. So it has your speed, whatever that is
+    var RIDE = { trike: 'Triceratops', long: 'giant', runner: 'ostrich dinosaur', duck: 'duck-bill', anky: 'Ankylosaurus', rex: 'T. rex', mammoth: 'mammoth' }, close = null, hop = 0, rode = 0; self.riding = null; self.lift = 0;
+    function reach() { close = null; if (self.riding || me.v > 60 || me.air || me.trip || me.beyond || me.lb || me.star || me.water) return; var low = 1e9; B.herds.forEach(function (h) { if (!h.k.top || h.ridden) return; h.m.forEach(function (m, n) { if (m.wx === undefined || m.s < 0.75) return; var d = Math.hypot(wrap(m.wx - me.x), wrap(m.wz - me.z)) - h.k.shade * 0.7; if (d < 3.6 && d < low) { low = d; close = { h: h, m: m, n: n }; } }); }); }
+    self.act = function () {
+      if (self.riding) { off(); return true; } if (!close || B.herds.indexOf(close.h) < 0) return false; var h = close.h, m = close.m; h.m.splice(h.m.indexOf(m), 1); if (!h.m.length) B.herds.splice(B.herds.indexOf(h), 1);
+      var r = { id: h.id, k: h.k, x: m.wx, z: m.wz, yaw: h.yaw, to: h.yaw, v: 0, m: [{ x: 0, z: 0, s: m.s, ph: m.ph, hop: 0, y: m.y }], show: 1, mood: 'graze', t: 9, age: h.age, close: 0, carded: true, ridden: true }; B.herds.push(r); B.ridden = self.riding = r; hop = 1; rode = 0; me.x = m.wx; me.z = m.wz; land.px = me.x; land.pz = me.z; close = null;
+      say('jump'); say(r.id === 'rex' ? 'roar' : 'bellow', { k: 0.9 }); api.runner.act('kick', 0.35); fx.shake(0.2); api.toast('You ride', r.id === 'rex' ? 'The king' : RIDE[r.id].charAt(0).toUpperCase() + RIDE[r.id].slice(1), 'It has your speed now. There is no limit'); return true;
+    };
+    function drop() { if (B.ridden) { B.ridden.ridden = false; B.ridden.mood = 'graze'; B.ridden.t = 5; B.ridden.pet = true; } B.ridden = self.riding = null; self.lift = 0; }
+    function off() { me.y += self.lift; drop(); me.air = true; me.airT = 0; me.airDur = 0.9; me.vy = 6; me.dj = 0; me.fellFrom = me.y; say('jump'); }
+    function saddle(dt) {
+      reach(); var r = self.riding; if (!r) { self.lift = 0; if (close) self.tag = api.keyFor('act') + ' to ride the ' + RIDE[close.h.id]; return; } if (me.trip || me.star || me.climb || me.wall) { drop(); return; }
+      rode += dt; hop = Math.max(0, hop - dt * 2.6); var m = r.m[0], run = clamp(me.v / r.k.kmh, 0, 1), up = r.k.top * m.s - 0.06 + Math.abs(Math.sin(m.ph)) * run * 0.09 * r.k.len * m.s; self.lift = lerp(up, 0, hop * hop) + Math.sin(hop * PI) * 1.4; if (rode < 7 && !self.tag) self.tag = api.keyFor('act') + ' to jump off';
+      if (me.v > 12 && !me.air && (thump -= dt) < 0) { thump = clamp(0.5 - me.v / 900, 0.16, 0.5); fx.shake(0.03 + 0.012 * r.k.shade); for (var i = 0; i < 3; i++) api.puff(me.x + rnd(-1, 1), Math.max(0, me.y) + 0.2, me.z + rnd(-1, 1), rnd(-4, 4), rnd(1, 4), rnd(-4, 4), rnd(0.4, 0.8), rnd(0.12, 0.3), api.dust()[i % 3], 0, 3, 0, 0); }
+    }
     self.jump = function (to, at) { if (to === 'lost') self.enter(); else self.leave(at && at.world === 'earth' ? at : null, false); };
 
     // ---- what happens, and when
     function next(s) { self.stage = s; self.t = 0; }
     function meet(id) { if (self.met[id]) return; self.met[id] = 1; self.n++; var f = FACTS[id]; api.toast('Met ' + self.n + ' of ' + KINDS, f[0], f[1]); say(id === 'long' || id === 'duck' ? 'bellow' : 'pass', { k: 0.5 }); }
     function steps(dt) { // the ground knows how heavy they are
-      var near = 1e9, big = 0; B.herds.forEach(function (h) { if (h.id === 'long' && h.close < 60) { near = Math.min(near, h.close); big = Math.max(big, 0.07); } if (h.id === 'rex' && h.mood === 'chase' && h.close < 120) { near = Math.min(near, h.close); big = 0.2; } }); if (!big) return;
+      var near = 1e9, big = 0; B.herds.forEach(function (h) { if (h.id === 'long' && h.close < 60) { near = Math.min(near, h.close); big = Math.max(big, 0.07); } if (h.id === 'rex' && !h.ridden && h.mood === 'chase' && h.close < 120) { near = Math.min(near, h.close); big = 0.2; } }); if (!big) return;
       if ((thump -= dt) < 0) { thump = big > 0.1 ? 0.42 : 1.15; fx.shake(big * clamp(1.3 - near / 100, 0.2, 1)); say('land', { v: 12, k: 0.4 }); }
     }
     function falling(k) { // k: 0 a new star, 1 on the ground
@@ -110,11 +129,12 @@
       next('run'); sky.visible = false; self.wall = FROM; say('impact65'); fx.shake(1); if (!api.reduced()) fx.doFlash(1); B.panic = Math.atan2(dir[0], dir[1]); epic.front({ x: 0, z: 0, v: 900, w: 90, amp: 5, push: 1.4, k: 0.9, life: 5, col: [1, 0.6, 0.3] }); api.title('Run', 1, 'Turn around, and hold on to your speed', true);
     }
     self.frame = function (dt, sdt, run) {
-      U.uT.value += sdt; if (land.id !== 'lost' && self.on) { self.on = false; self.stage = ''; B.panic = null; wall.visible = sky.visible = false; } friend(sdt); self.tag = ''; sm.visible = land.id === 'lost'; if (sm.visible) sm.position.set(wrap(FIRE[0] - me.x), 0, wrap(FIRE[1] - me.z)); if (!self.on || !run || me.trip) return;
-      self.t += sdt; var i, h, f; for (i = 0; i < B.herds.length; i++) { h = B.herds[i]; if (h.close < (h.id === 'long' ? 34 : h.id === 'rex' ? 60 : 22)) meet(h.id); } steps(sdt);
+      U.uT.value += sdt; if (land.id !== 'lost' && self.on) { self.on = false; self.stage = ''; B.panic = null; wall.visible = sky.visible = false; } friend(sdt); self.tag = ''; sm.visible = land.id === 'lost'; if (sm.visible) sm.position.set(wrap(FIRE[0] - me.x), 0, wrap(FIRE[1] - me.z)); if (run && !(self.on && !me.trip)) saddle(sdt); if (!self.on || !run || me.trip) return;
+      self.t += sdt; var i, h, f; for (i = 0; i < B.herds.length; i++) { h = B.herds[i]; if (h.close < (h.id === 'long' ? 34 : h.id === 'rex' ? 60 : 22)) meet(h.id); } steps(sdt); if (land.phase > 0.7 && land.phase < 0.91 && self.stage !== 'star') land.phase += sdt * 0.013; if (self.n >= KINDS && !self.told && self.t > 4 && self.stage === 'explore') { self.told = true; api.toast('All six met', 'This is their last day', 'To call the star: menu, Travel'); }
+      saddle(sdt);
       if (self.stage === 'explore') { // the hunter comes when you have looked around, or when you have been here a while
-        if (self.t > 95 || (self.n >= 3 && self.t > 25) || (self.n >= 5 && self.t > 12)) { f = api.cam.yaw + PI + rnd(-0.4, 0.4); if (B.add('rex', me.x - Math.sin(f) * 52, me.z - Math.cos(f) * 52, f + PI, 1)) { next('hunted'); say('roar', { k: 1, pan: 0 }); fx.shake(0.6); api.title('Behind you', 1, 'Tyrannosaurus rex. Hold to accelerate', true); epic.shot({ dist: 11, pitch: 0.1, yaw: PI - 0.5, fov: 72, in: 0.4, hold: 1.3, out: 1.1 }); } else self.t -= 5; } }
-      else if (self.stage === 'hunted') { B.herds.forEach(function (q) { if (q.id === 'rex' && q.close < 170) self.tag = 'T. rex, ' + Math.round(q.close) + ' m'; }); calm = B.herds.some(function (q) { return q.id === 'rex' && q.close < 170; }) ? 0 : calm + sdt; if ((calm > 5 && self.t > 9) || self.t > 32) { next('star'); dir = [-Math.sin(api.cam.yaw), -Math.cos(api.cam.yaw)]; api.toast('Look up', 'A new star', 'It was not there this morning'); say('star', { phase: 'near' }); } }
+        if (!self.riding && (self.hunts ? self.t > 150 : self.t > 95 || (self.n >= 3 && self.t > 25) || (self.n >= 5 && self.t > 12))) { f = api.cam.yaw + PI + rnd(-0.4, 0.4); if (B.add('rex', me.x - Math.sin(f) * 52, me.z - Math.cos(f) * 52, f + PI, 1)) { next('hunted'); self.hunts++; say('roar', { k: 1, pan: 0 }); fx.shake(0.6); api.title('Behind you', 1, 'Tyrannosaurus rex. Hold to accelerate', true); epic.shot({ dist: 11, pitch: 0.1, yaw: PI - 0.5, fov: 72, in: 0.4, hold: 1.3, out: 1.1 }); } else self.t -= 5; } }
+      else if (self.stage === 'hunted') { B.herds.forEach(function (q) { if (q.id === 'rex' && !q.ridden && q.close < 170 && !close) self.tag = 'T. rex, ' + Math.round(q.close) + ' m'; }); calm = B.herds.some(function (q) { return q.id === 'rex' && !q.ridden && q.close < 170; }) ? 0 : calm + sdt; if ((calm > 4 && self.t > 8) || self.t > 40 || self.riding) { calm = 0; next('explore'); } }
       else if (self.stage === 'star') { f = clamp(self.t / 13, 0, 1); falling(f); land.phase = (0.93 + 0.255 * smooth(0.1, 1, f)) % 1; if (f > 0.45 && B.panic === null) { B.panic = Math.atan2(dir[0], dir[1]); say('bellow', { k: 1 }); fx.shake(0.25); } if (f > 0.5 && (tick -= sdt) < 0) { tick = 0.5; fx.shake(0.1 + 0.25 * f); } if (f >= 1) hit(); }
       else if (self.stage === 'run') { // it keeps up with you, until you are faster than any wind
         var away = -(me.w * (-Math.sin(me.yaw) * dir[0] - Math.cos(me.yaw) * dir[1])), pace = self.t < 2 ? 60 : 118 + self.t * 3; self.wall -= (Math.max(pace, away * 0.8) - away) * sdt; self.wall = Math.min(self.wall, FROM); land.phase = 0.185; f = self.wall; self.tag = 'The fire is ' + Math.max(0, Math.round(f / 10) * 10) + ' m away. Reach 1,000 km/h'; if ((tick -= sdt) < 0) { tick = 0.25; fx.shake(0.08 + 0.3 * clamp(1 - f / 900, 0, 1)); }

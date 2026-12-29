@@ -110,8 +110,7 @@ test('touch: a second finger on the buttons, the stick as a brake, and holding o
     const me = d.me, L = d.land, E = d.epic, el = id => document.getElementById(id), view = el('view'), tick = (s = 1 / 60) => d.sim(s), mode = () => d.state().mode;
     const finger = (type, target, id, x, y) => target.dispatchEvent(new PointerEvent(type, {pointerId:id, pointerType:'touch', isPrimary:id === 1, clientX:x, clientY:y, bubbles:true, cancelable:true}));
     const tap = b => { const r = el(b).getBoundingClientRect(); finger('pointerdown', el(b), 2, r.x + 5, r.y + 5); finger('pointerup', el(b), 2, r.x + 5, r.y + 5); };
-    d.play.save.seen.lost = 1; // somebody who has been to the Lost Valley: a new player would start there
-    finger('pointerdown', view, 1, 60, 200); finger('pointerup', view, 1, 60, 200); tick(1); check(mode() === 'run' && d.state().touch, 'started by touch');
+    finger('pointerdown', view, 1, 60, 200); finger('pointerup', view, 1, 60, 200); tick(1); check(mode() === 'run' && d.state().touch, 'started by touch'); d.lost.jump('earth', {world:'earth', x:30, z:62, yaw:0}); tick(1); // every game starts in the Lost Valley, this is about the island
     // The thumb rests on the stick, another finger presses
     const down = () => finger('pointerdown', view, 1, 60, 200), pull = (x, y) => finger('pointermove', window, 1, 60 + x, 200 + y), lift = () => finger('pointerup', window, 1, 60, 200);
     down(); pull(0, -50); tick(0.5); const muted = OL.audio.isMuted(); tap('muteBtn'); check(OL.audio.isMuted() !== muted, 'mute'); tap('muteBtn'); tap('pauseBtn'); check(mode() === 'paused', 'pause'); lift(); el('resumeBtn').click(); check(mode() === 'run', 'and on');

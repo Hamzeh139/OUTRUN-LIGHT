@@ -201,11 +201,12 @@ Steering, walls and landings now matter as much as speed. All of it is optional:
 
 ## The Lost Valley
 
-- `js/lost.js` (`OL.debug.lost`). A new game begins here, 66 million years ago. The world itself is an entry in `OL.WORLDS` like the Moon, with its own plants (`plants`) and water (`sea`).
-- Stages: `explore`, `hunted`, `star`, `run`. Each one also comes by itself, so nobody can get stuck, and nothing here can hurt you. The Travel tab leads out and back in at any time. Speed and light are as free as anywhere.
-- `lost.due()` says whether this is a new player (`save.seen.lost`). `OL.debug.start()` starts on the island as before, `OL.debug.start(true)` starts like a player.
-- The animals are those of `js/beasts.js`, with two new kinds, `duck` and `anky`. `beasts.add(kind, x, z, yaw, n)` puts a herd somewhere, `beasts.panic` makes all of them run one way.
+- `js/lost.js` (`OL.debug.lost`). The heart of the game: every start is here, 66 million years ago, and the title screen shows it (`lost.title()`). The world itself is an entry in `OL.WORLDS` like the Moon, with its own plants (`plants`) and water (`sea`).
+- You can stay for ever. A T. rex comes by now and then (`hunted`, and back to `explore`). The last day (`star`, then `run`) begins only with "Call the star" in the Travel tab (`lost.last()`). Nothing here can hurt you, and Travel leads out and back in at any time. Speed and light are as free as anywhere.
+- **Riding.** You move exactly as always, and the animal is put under you. So it has your speed, whatever that is. `lost.lift` is how high you stand; the camera and the runner read it. `lost.act()` gets the dash button first. An animal you ride goes with you into today, and stays there when you jump off. Walls stop you while you ride, there is no wall running.
+- `OL.debug.start()` starts on the island, for tests. `OL.debug.start(true)` starts like a player.
+- The animals are those of `js/beasts.js`, with two new kinds, `duck` and `anky`. `top` is how high the back is; without it an animal cannot be ridden. `beasts.add(kind, x, z, yaw, n)` puts a herd somewhere, `beasts.panic` makes all of them run one way.
 - Pip is a young ostrich dinosaur that follows you, there and on Kinetic Island (`save.seen.pip`).
 - `api.warp(world, x, z, yaw, kmh)` changes worlds at once, without the journey.
-- Real: the animals lived at that time, and their speeds are estimates by scientists. Wild: running so fast that you land in another age.
+- Real: the animals lived at that time, and their own speeds are estimates by scientists. Wild: riding them, and running so fast that you land in another age.
 - Tests: `test/lost.test.js`.

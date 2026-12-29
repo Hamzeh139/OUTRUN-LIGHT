@@ -2,7 +2,9 @@
 
 **Walk anywhere. Hold to accelerate. There is no top speed.**
 
-A 3D running game for the browser. You start at walking pace on a small island. Hold one button and you pass cars, jets and the space station, and in the end light itself.
+A 3D running game for the browser. You start at walking pace in a valley full of dinosaurs. Hold one button and you pass cars, jets and the space station, and in the end light itself.
+
+![Riding a T. rex to Kinetic City at 349 km/h](docs/ride.jpg)
 
 ![Running through Kinetic City at Mach 8.59](docs/speed.jpg)
 
@@ -36,6 +38,7 @@ Your progress is saved in the browser you play in.
 | Air dash, once per flight | `R` in the air | RB | Dash |
 | Clean landing | `R` just before you touch the ground | RB | Dash |
 | Slide under things | `R` on the ground, hold to stay low | RB | Slide |
+| Ride a dinosaur, and jump off | `R` next to it | RB | Dash / Slide |
 | Run along a wall | Hit it at an angle, 45 km/h or more. Hit it head on to climb | The same | The same |
 | Kick off a wall | `Space`, and steer to aim | A | Jump |
 | Slow time | Hold `Q` | Hold LB | Hold Focus |
@@ -52,7 +55,9 @@ If the flashes, blur or shaking are too much, turn on **Reduce effects** in the 
 
 ## How to do the big things
 
-- **Begin 66 million years ago:** a new game starts in the Lost Valley. Walk between the herds, meet six kinds of dinosaurs, and find a friend. Then outrun the end of their world. To go back there, open the menu and choose Travel.
+- **Live with the dinosaurs:** every game starts in the Lost Valley, 66 million years ago. Walk between the herds, meet six kinds, and find a friend. Stay as long as you like.
+- **Ride a dinosaur:** walk up to one and press `R`. It gets your speed, so a T. rex can break the sound barrier. Press `R` again to jump off.
+- **Outrun the last day:** open the menu, choose Travel, then **Call the star**. Run from the fire at 1,000 km/h and you burst into today. **Back to today** in the same place takes you there at once.
 - **Leave a world:** run faster than its escape speed (40,270 km/h on Earth) and hold jump. The way leads from Earth to the Moon, then Mars, then the Well.
 - **Break light speed:** reach 99.99% of the speed of light and hold jump. It is always possible, with nothing to unlock.
 - **Run on the real Earth:** open the menu, choose Travel, and pick a city or one of 24 landmarks. The planet is true size, 40,075 km around.
