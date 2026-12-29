@@ -2193,7 +2193,7 @@
     var SMASH_LEVEL = { low: 1, high: 0.72, block: 0.95, sweeper: 0.68 }; // evens out how loud they seem
 
     // Shortest time between two of the same event, in seconds
-    var LIMIT = { step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, zap: 0.25, thunder: 0.12, shatter: 0.4, alarm: 0.25, whoosh: 0.055, ignite: 0.8, charged: 1, storm: 2, menace: 0.05, power: 0.4, stop: 0.2, heartbeat: 0.3, landmark: 2, firework: 0.07, honk: 0.5, crackle: 0.06, climb: 0.15, drift: 0.3, wall: 0.12, kick: 0.08, dash: 0.1, perfect: 0.1, slide: 0.2, coil: 0.3, deny: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, voyage: 1, widen: 1, mote: 0.05, saga: 0.5, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
+    var LIMIT = { bellow: 0.8, chirp: 0.3, step: 0.04, jump: 0.08, slam: 0.1, land: 0.06, smash: 0.05, pass: 0.05, stage: 0.3, ui: 0.03, start: 0.15, splash: 0.12, zap: 0.25, thunder: 0.12, shatter: 0.4, alarm: 0.25, whoosh: 0.055, ignite: 0.8, charged: 1, storm: 2, menace: 0.05, power: 0.4, stop: 0.2, heartbeat: 0.3, landmark: 2, firework: 0.07, honk: 0.5, crackle: 0.06, climb: 0.15, drift: 0.3, wall: 0.12, kick: 0.08, dash: 0.1, perfect: 0.1, slide: 0.2, coil: 0.3, deny: 0.15, roof: 0.15, phase: 0.12, skid: 0.35, launch: 0.15, shard: 0.08, gate: 0.05, feat: 0.4, medal: 0.4, race: 0.3, whirl: 0.6, focus: 0.12, depart: 1, arrive: 1, voyage: 1, widen: 1, mote: 0.05, saga: 0.5, impact: 0.3, roar: 0.5, trumpet: 0.35, rewind: 0.09, door: 0.2, well: 1 };
 
     var E = {
       start: function (t) {
@@ -2344,6 +2344,8 @@
       rewind: function (t, d) { var i = Math.floor(num(d.l, 0) * 3.2); bell(t, ladder([9, 0, 2, 4, 7], 67, 9 - i % 10), 0.13 * num(d.k, 1), room.hall, i % 2 ? 0.5 : -0.5, 0.3); play('suck', t + 0.16, 0.13, room.near, { rate: 0.7, prio: 1.5 }); },
       roar: function (t, d) { var k = clamp(num(d.k, 0.6), 0.12, 1); play('roar', t, 0.4 + 0.75 * k, room.hall, { rate: 0.94 + rnd() * 0.12, prio: 2.7 }); if (k > 0.8) play('quake', t + 0.05, MIX.quake * 0.35, room.hall, { rate: 1.1, prio: 2.4 }); duck(t, 0.55, 0.9, 0.7); },
       trumpet: function (t, d) { play('trumpet', t, 0.34 + 0.5 * clamp(num(d.k, 0.6), 0, 1), room.hall, { rate: 0.92 + rnd() * 0.16, prio: 2.4 }); },
+      bellow: function (t, d) { play('trumpet', t, 0.3 + 0.35 * clamp(num(d.k, 0.6), 0, 1), room.hall, { rate: 0.36 + rnd() * 0.07, prio: 2.2 }); },
+      chirp: function (t, d) { play('trumpet', t, 0.07 + 0.08 * clamp(num(d.k, 0.6), 0, 1), room.near, { rate: 3.0 + rnd() * 0.9, prio: 1.2 }); play('trumpet', t + 0.13, 0.07, room.near, { rate: 3.7 + rnd() * 0.8, prio: 1.1 }); },
       impact65: function (t) { play('boom', t, MIX.boom, room.hall, { rate: 0.6, prio: 3 }); play('drop', t, 0.6, room.dry, { rate: 0.7, prio: 3 }); play('quake', t + 0.1, MIX.quake, room.hall, { rate: 0.6, prio: 3 }); play('braam', t + 0.5, MIX.braam * 0.9, room.hall, { rate: 0.7, prio: 2.9 }); duck(t, 0.25, 3, 2); },
       well: function (t, d) { // over the edge: the sound goes first
         if (d.phase === 'in') { play('suck', t, 0.6, room.near, { rate: 0.32, prio: 3 }); play('braam', t + 0.25, MIX.braam, room.hall, { rate: 0.5, prio: 3 }); play('quake', t + 0.2, MIX.quake * 0.8, room.hall, { rate: 0.5, prio: 2.9 }); play('gliss', t + 1.6, MIX.gliss * 0.5, room.hall, { rate: 0.35, prio: 2.7 }); duck(t, 0.08, 4.4, 0.6); return; }

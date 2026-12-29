@@ -113,7 +113,7 @@
     /** Every frame. run: is the game on, dt: real time, sdt: the world's time. auto: may it gather by itself */
     self.frame = function (dt, sdt, run, auto) {
       var inp = api.inp, quiet = run && me.v < 1.2 && !me.air && !inp.go && !inp.jumpHeld && Math.hypot(inp.x, inp.z) < 0.12 && self.can(), red = api.reduced();
-      if (!self.on) { var admiring = api.cam.look > 0 || (api.life && api.life.show && api.life.show.t < 18) || api.epic.busy > 0; /* looking around, or at something worth looking at */ still = quiet && ((auto && me.km > 0.004 && !admiring) || called) ? still + dt : 0; if (still > 4.5) start(); }
+      if (!self.on) { var admiring = api.cam.look > 0 || (api.lost && api.lost.on) || (api.life && api.life.show && api.life.show.t < 18) || api.epic.busy > 0; /* looking around, or at something worth looking at */ still = quiet && ((auto && me.km > 0.004 && !admiring) || called) ? still + dt : 0; if (still > 4.5) start(); }
       else if (!quiet) { // the first step
         var ready = self.k > 0.72, going = run && (inp.go || me.v > 1.2) && self.can(), was = self.phase; end(); if (ready && going && was !== 'loose' && was !== 'silence') reveal(true); if (ready && going && inp.go) { me.v = Math.max(me.v, 160); self.phase = ''; if (api.react) api.react.ignite(); }
       }

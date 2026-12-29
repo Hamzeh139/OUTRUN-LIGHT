@@ -198,3 +198,14 @@ Steering, walls and landings now matter as much as speed. All of it is optional:
 - **A hard stop** counts from 300 km/h if you have lately passed 500. Phases: `plant`, then the pressure wave half a second later, then `rest` for 5 to 12 seconds. The aura or the next start takes over from it, so nothing is revealed or given twice.
 - `api.fxOn('Flash')` and its brothers (Shake, Bend, Blur, Roll, Manga) say whether an effect is allowed. Reduced effects win over all of them. Ask every frame, not once when the effect starts: lightning used to do that, and a flash already running stayed bright.
 - Tests: `test/power.test.js`. Three of them play the whole opening: stand, launch, drift, wall, kick, dash, roof, sound barrier over the sea, slam, stop.
+
+## The Lost Valley
+
+- `js/lost.js` (`OL.debug.lost`). A new game begins here, 66 million years ago. The world itself is an entry in `OL.WORLDS` like the Moon, with its own plants (`plants`) and water (`sea`).
+- Stages: `explore`, `hunted`, `star`, `run`. Each one also comes by itself, so nobody can get stuck, and nothing here can hurt you. The Travel tab leads out and back in at any time. Speed and light are as free as anywhere.
+- `lost.due()` says whether this is a new player (`save.seen.lost`). `OL.debug.start()` starts on the island as before, `OL.debug.start(true)` starts like a player.
+- The animals are those of `js/beasts.js`, with two new kinds, `duck` and `anky`. `beasts.add(kind, x, z, yaw, n)` puts a herd somewhere, `beasts.panic` makes all of them run one way.
+- Pip is a young ostrich dinosaur that follows you, there and on Kinetic Island (`save.seen.pip`).
+- `api.warp(world, x, z, yaw, kmh)` changes worlds at once, without the journey.
+- Real: the animals lived at that time, and their speeds are estimates by scientists. Wild: running so fast that you land in another age.
+- Tests: `test/lost.test.js`.

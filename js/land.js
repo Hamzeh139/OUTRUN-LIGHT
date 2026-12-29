@@ -54,7 +54,7 @@
     this.paint(); this.globe.show(globe); this.sheets.forEach(function (s) { s.m.visible = !globe && id !== 'well'; }); this.dome.visible = id !== 'well'; if (this.well) this.well.show(id === 'well'); this.bMesh.visible = this.rampM.visible = !globe; this.def = OL.WORLDS[id]; this.flat = 1; if (!globe) { this.U.uFogR.value.set(900, 3600); this.scene.fog.near = 900; this.scene.fog.far = 3600; this.bU.uRuin.value = 0; this.bU.uLamp.value = 1; }
     this.hTex.image.data = this.H; this.hTex.needsUpdate = true; this.cTex.image.data = this.C; this.cTex.needsUpdate = true; this.bAt = null; this.sAt = null; this.sDirty = true;
     this.cars.forEach(function (car) { car.near = false; });
-    this.water.visible = this.carM.visible = e; this.U.uRoad.value = e ? 1 : 0; this.rockM.color.set(this.def.rock); this.skU.uCloud.value = this.def.cloud; this.U.uShade.value = this.def.cloud; this.skU.uAir.value = id === 'moon' ? 0 : 1; this.skU.uBall.value.fromArray(this.def.ball); this.skU.uBallK.value = this.def.ballKind; this.phase = this.def.phase;
+    this.water.visible = e || !!this.def.sea; this.carM.visible = e; var own = this.def.plants ? this.def.plants() : null; this.sets.forEach(function (s, k) { if (!s) return; if (!s.own) s.own = s.geometry; s.geometry = own && own[k] || s.own; }); this.U.uRoad.value = e ? 1 : 0; this.rockM.color.set(this.def.rock); this.skU.uCloud.value = this.def.cloud; this.U.uShade.value = this.def.cloud; this.skU.uAir.value = id === 'moon' ? 0 : 1; this.skU.uBall.value.fromArray(this.def.ball); this.skU.uBallK.value = this.def.ballKind; this.phase = this.def.phase;
   };
   W.wrap = wrap;
   /** Which 16 metre square a place is in. */
@@ -307,6 +307,7 @@
   }
   var LEAF = {}, LEAVES = 'float olLh(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); } float olL3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(olLh(i),olLh(i+vec3(1,0,0)),f.x),mix(olLh(i+vec3(0,1,0)),olLh(i+vec3(1,1,0)),f.x),f.y),mix(mix(olLh(i+vec3(0,0,1)),olLh(i+vec3(1,0,1)),f.x),mix(olLh(i+vec3(0,1,1)),olLh(i+vec3(1,1,1)),f.x),f.y),f.z); }\n';
   /** Crowns get smooth shading, darker underneath. */
+  OL.crown = crown;
   function crown(parts) {
     var g = K.merge(parts, true), p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, i, top = 0; for (i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
     for (i = 0; i < p.count; i++) if (c.getY(i) > c.getX(i) && c.getY(i) > c.getZ(i)) { var k = lerp(0.50, 1.16, clamp(0.5 + 0.5 * n.getY(i), 0, 1) * 0.6 + 0.4 * p.getY(i) / top); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); }

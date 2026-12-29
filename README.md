@@ -52,6 +52,7 @@ If the flashes, blur or shaking are too much, turn on **Reduce effects** in the 
 
 ## How to do the big things
 
+- **Begin 66 million years ago:** a new game starts in the Lost Valley. Walk between the herds, meet six kinds of dinosaurs, and find a friend. Then outrun the end of their world. To go back there, open the menu and choose Travel.
 - **Leave a world:** run faster than its escape speed (40,270 km/h on Earth) and hold jump. The way leads from Earth to the Moon, then Mars, then the Well.
 - **Break light speed:** reach 99.99% of the speed of light and hold jump. It is always possible, with nothing to unlock.
 - **Run on the real Earth:** open the menu, choose Travel, and pick a city or one of 24 landmarks. The planet is true size, 40,075 km around.

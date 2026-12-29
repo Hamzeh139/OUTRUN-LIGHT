@@ -49,7 +49,7 @@
   })();
   var DUST = { city: ['#E6DAC8', '#BFB2A6', '#FFFFFF'], town: ['#E6DAC8', '#BFB2A6', '#FFFFFF'], desert: ['#F3D49A', '#E0A458', '#FFF0CF'], mountain: ['#FFFFFF', '#D9E6F5', '#A89AA0'], forest: ['#5FA05A', '#C9A06A', '#E8D3A4'], meadow: ['#7CC654', '#E8D3A4', '#F0E2B4'], sea: ['#FFFFFF', '#BFF6FF', '#7FE0F0'], hot: ['#FFD21E', '#FF7A1A', '#FFF0CF'], bits: ['#8A5A34', '#3E9A3A', '#57B545'], moon: ['#D9DCE8', '#A9ACBC', '#FFFFFF'], mars: ['#E8935A', '#C4562E', '#F6C79A'], stone: ['#8E7F86', '#C9BBC0', '#6E6268'], wall: ['#C96A44', '#FFE9C8', '#14121C'], glass: ['#FFFFFF', '#BFE4F8', '#2A3348'] };
   Object.keys(DUST).forEach(function (k) { DUST[k] = DUST[k].map(function (h) { var c = new T.Color(h); return [c.r, c.g, c.b]; }); });
-  var trek = null, saga = null, this_ = null, mo = null, drill = null, MO = OL.motion;                                       // trek: the way between the worlds, see voyage.js
+  var lost = null, trek = null, saga = null, this_ = null, mo = null, drill = null, MO = OL.motion;                                       // trek: the way between the worlds, see voyage.js
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   // a glowing path along the way you came, and the dark one a drift leaves
@@ -198,7 +198,9 @@
     g.wide = 1; hud.title('The whole Earth', 1, 'Orbit speed, ' + L.plainSpeed(Math.round(land.def.escape / Math.SQRT2)));
     epic.shot({ dist: 34, pitch: 0.78, yaw: 0, fov: 92, in: 0.7, hold: 2.3, out: 2.2 }); fx.fovV += 120;
   }
-  function depart(to, at, long) { // up through the sky, along the road of light, and down onto somewhere else
+  /** From the title. A new game begins in the Lost Valley, 66 million years ago. */
+  function enter() { begin(); if (lost.due()) lost.enter(); }
+  function depart(to, at, long) { if (lost && (to === 'lost' || land.id === 'lost') && !me.trip && !me.lb) { if (me.star) return; lost.jump(to, at); return; } // up through the sky, along the road of light, and down onto somewhere else
     if (me.trip || me.lb || me.star || !OL.WORLDS[to]) return; if (play && !at && land.def.escape) play.note('escape', land.def.escape); me.trip = { t: 0, to: to, at: at || null, y: me.y, there: false, long: !!long }; trek.start(land.id, to, !!long); me.canL = me.canE = 0; me.air = true; me.airT = 0; me.airDur = 1.5; me.climb = me.slam = false; me.water = false; if (mo) mo.reset(); if (epic) { epic.well.fall = null; if (me.beyond) epic.ages.landed(); } me.beyond = false; me.holdJ = me.focus = me.brake = me.up = 0;
     me.accel = me.wasGo = me.wasPhased = false; whirl.on = 0; if (play) play.stopRace(); if (epic) epic.stopAll(); say('depart', { long: !!long }); fx.fovV += 160; fx.shake(0.8); inp.jump = 0;
     for (var i = 0; i < 4; i++) fx.ring(mod(me.x, SIZE), me.y + 0.1 + i * 0.4, mod(me.z, SIZE), 1, 20 + 14 * i, 0.7 + 0.15 * i, 2, [1, 1, 1], 0.9, 0, 0, 0);
@@ -511,7 +513,7 @@
       var hold = me.holdJ > 0.35 ? Math.min(1, me.holdJ / LEAVE) : 0;
       if (hold !== held_) { held_ = hold; $('leave').classList.toggle('on', hold > 0); put('leaveText', me.near ? 'Breaking light' : 'Let go to stay'); $('leaveRing').style.strokeDashoffset = 264 * (1 - hold); }
       var db = touch && epic.doors.carrying() && !epic.doors.why(); if (db !== O.db) { O.db = db; $('doorBtn').hidden = !db; } if (touch) { var ab = me.air && !me.wall ? 'Dash' : 'Slide'; if (O.ab !== ab) { O.ab = ab; $('actBtn').textContent = ab; $('pads').classList.toggle('air', ab === 'Dash'); } } drawInputs(dt);
-      var film = epic.busy > 0; if (film !== O.film) { O.film = film; game.classList.toggle('film', film); } showToasts(dt); clocks(dt); if (tick++ % 3) return; map(f); if (play) put('chip', play.chip); var bare = land.id === 'globe' || land.id === 'well'; if (bare !== O.bare) { O.bare = bare; $('gems').classList.toggle('bare', bare); }
+      var film = epic.busy > 0; if (film !== O.film) { O.film = film; game.classList.toggle('film', film); } showToasts(dt); clocks(dt); if (tick++ % 3) return; map(f); if (play) put('chip', land.id === 'lost' ? lost.n + ' / 6' : play.chip); var bare = land.id === 'globe' || land.id === 'well'; if (bare !== O.bare) { O.bare = bare; $('gems').classList.toggle('bare', bare); }
       put('dist', L.formatDistance(me.km)); put('best', land.id === 'well' ? epic.well.far() : land.id === 'globe' ? clockText(land.globe.localTime()) + ' local time' : best > 10 ? 'Best ' + L.speedText(best) : ''); target(); star(); var pl = land.place(me.x, me.z); if (pl !== me.place) { me.place = pl; put('placeName', pl.name); }
       var n = L.THINGS[me.passed]; put('nextName', n ? n.name : 'Nothing left'); put('nextSpeed', n && n.kmh <= C ? L.speedText(n.kmh) : ''); var sl = saga.line(); put('sagaDo', sl); if (O.saga_ !== !!sl) { O.saga_ = !!sl; $('saga').hidden = !sl; }
       var h = ''; if (mode === 'run' && !me.lb && !me.trip) { if (did.go < 1.2 && me.t > 1.5) h = 'go'; else if (did.go >= 1.2 && !did.jump && me.v > 45) h = 'jump'; else if (did.jump && !did.stop && me.v > 400 && !me.accel) h = 'stop'; else if (did.stop && !did.focus && me.v > 900 && !me.beyond) h = 'focus'; if (me.v >= land.def.escape && !me.beyond && !me.trip && did.leap < 2) h = 'leap'; if (me.near && !me.beyond && did.light < 3) h = 'light'; else if (h === 'leap' && me.eta > 1) h = ''; if (epic.ages.able() && !inp.jumpHeld && did.back < 3) h = 'back'; if (land.id === 'well' && epic.well.r < 2.6 && !epic.well.held && did.hold < 2 && me.v < 3e7) h = 'hold'; if (epic.well.fall) h = ''; }
@@ -563,7 +565,7 @@
     function hit_(n) { return b(n) && !padWas[n]; }
     var start = hit_(9), a = hit_(0), did_ = { jump: hit_(PADK.jump), slam: hit_(PADK.slam), act: hit_(PADK.act), door: hit_(PADK.door), again: hit_(PADK.again) };
     for (i = 0; i < 17; i++) padWas[i] = b(i);
-    if (mode === 'menu' && (start || a)) { wake(); begin(); return; }
+    if (mode === 'menu' && (start || a)) { wake(); enter(); return; }
     if (start) { pause(mode === 'run'); return; }
     if (mode === 'paused') { padMenu(b, dz(g.axes[0] || 0), dz(g.axes[1] || 0), dz(g.axes[3] || 0), dt); return; } nav.on = false;
     if (mode === 'run' && did_.door) epic.doors.place(); if (mode === 'run' && did_.again) drill.again();
@@ -680,7 +682,7 @@
     if (e.repeat) return;
     if (k === 'door' && mode === 'run') { epic.doors.place(); return; }
     if (k === 'again' && mode === 'run') { drill.again(); return; }
-    if (mode === 'menu') { wake(); begin(); }
+    if (mode === 'menu') { wake(); enter(); }
     if (!k) return;
     setTouch(false); setPad(false);
     if (k === 'jump') jump(); if (k === 'act') act();
@@ -698,7 +700,7 @@
   window.addEventListener('blur', clear);
   function look(dx, dy, k) { if (play) { k *= play.save.opt.look; if (play.save.opt.invert) dy = -dy; } cam.yaw = angle(cam.yaw - dx * k); cam.pitch = clamp(cam.pitch + dy * k, -0.75, 1.25); cam.look = 1.4; }
   canvas.addEventListener('pointerdown', function (e) {
-    var t = e.pointerType !== 'mouse'; if (t) setTouch(true); setPad(false); wake(); if (mode === 'menu') { begin(); return; } if (mode !== 'run') return;
+    var t = e.pointerType !== 'mouse'; if (t) setTouch(true); setPad(false); wake(); if (mode === 'menu') { enter(); return; } if (mode !== 'run') return;
     if (t && e.clientX < game.clientWidth * 0.45 && stick.id === null) { stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; stick.dx = stick.dy = 0; var s = $('stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.classList.add('on'); $('knob').style.transform = ''; return; }
     if (drag.id === null) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; }
     if (!t && canvas.requestPointerLock) { try { var p = canvas.requestPointerLock(); if (p && p.catch) p.catch(function () { /* dragging still turns the camera */ }); } catch (er) { /* same */ } }
@@ -781,7 +783,7 @@
     var tilt = me.climb ? PI / 2 : me.trip ? (me.trip.there ? (trek.on && me.trip.t < (me.trip.long ? 1.62 : 1.12) ? -1.2 : -0.1) : me.trip.space ? 0 : 1.15) : 0; if (!me.climb && !me.air && !me.trip && v < 3200) { var g1 = land.ground(me.x + dx * 1.2, me.z + dz * 1.2) - land.ground(me.x, me.z); tilt = clamp(Math.atan(g1 / 1.2) * 0.35, -0.3, 0.3); } me.tilt += (tilt - me.tilt) * (1 - Math.exp(-dt * 16));
     rig.position.set((mo.ox || 0) * (mo.out || 0), me.y, (mo.oz || 0) * (mo.out || 0)); rig.rotation.set(me.tilt, me.yaw + me.slip, me.lean * (mo.mode === 'drift' ? 0.7 : 0.8) + mo.roll); rig.updateMatrixWorld(true);
     var hgt = me.y - Math.max(land.probe(me.x, me.z, hit, me.climb || me.inside).g, me.water ? 0 : -9); runner.shadow.visible = !me.climb && !me.wall && !mo.on && hgt < 40 && !me.water; runner.shadow.position.y = 0.04 - Math.max(0, hgt); var sc = 1 + hgt * 0.05; runner.shadow.scale.set(sc, sc, 1); runner.shadow.material.opacity = 0.36 * clamp(1 - hgt / 40, 0, 1) * (1 - 0.72 * shade.dark);
-    epic.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz)); if (weather) { weather.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run', !held); react.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); power.frame(dt, sdt, mode === 'run'); aura.frame(dt, sdt, mode === 'run', !held); life.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); } effects(sdt, dt, f, ox, oz); view(dt, sdt, f);
+    epic.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz)); if (weather) { weather.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run', !held); react.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); power.frame(dt, sdt, mode === 'run'); lost.frame(dt, sdt, mode === 'run'); aura.frame(dt, sdt, mode === 'run', !held); life.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); } effects(sdt, dt, f, ox, oz); view(dt, sdt, f);
     var sp = Math.max(smooth(C * 0.02, C * 0.14, v) * (1 - fx.beyond), me.trip ? (me.trip.there ? 1 - smooth(0.1, 0.9, me.trip.t / (me.trip.long ? 1.95 : 1.4)) : me.trip.space ? 1 : smooth(0.2, 0.9, me.trip.t / (me.trip.long ? 1.7 : 1))) : 0, land.id === 'globe' ? land.globe.space : 0); lo.dt = sdt; lo.v = v; lo.space = Math.max(sp, fx.beyond * 0.0); lo.bow = smooth(C * 0.08, C * 0.45, v) * (me.beyond ? 0 : 1) * (1 - 0.0 * fx.drain); lo.beta = me.beyond || me.trip ? 0 : Math.min(v / C, 0.97); lo.dir.set(dx, 0.1, dz).normalize(); lo.mx = land.wrap(me.x - ox) * Math.min(1, 900 / Math.max(me.w, 1)); lo.mz = land.wrap(me.z - oz) * Math.min(1, 900 / Math.max(me.w, 1)); lo.lite = fx.lite < 0.6 ? 0.5 : fx.lite < 1 ? 0.68 : 1; land.update(me.x, me.z, lo); lush.frame(sdt, fx.lite); shade.frame(dt, land.wrap(me.x - shade.x), land.wrap(me.z - shade.z), fx.lite, draw); saga.frame(dt, sdt, land.wrap(me.x - ox), land.wrap(me.z - oz), mode === 'run'); if (play) play.frame(dt, sdt, mode === 'run', lo.lite);
     var ch = play && play.save.opt.charge && mode === 'run', cq = ch ? power.charge() : 0; if (ch !== meter.on) { meter.on = ch; $('charge').hidden = !ch; } if (ch && Math.abs(cq - meter.k) > 0.004) { meter.k = cq; $('chargeBar').style.transform = 'scaleX(' + cq.toFixed(3) + ')'; $('charge').classList.toggle('full', cq > 0.72); }
     drill.frame(dt, mode === 'run'); screen(dt, sdt, f); if (mode === 'run') hud.update(f, dt);
@@ -819,6 +821,8 @@
     ride: function (x, y, z, vx, vy, vz, life, size, c, add, grav, shape, stretch) { var s = -Math.sin(me.yaw), k = -Math.cos(me.yaw), g = Math.max(land.ground(me.x, me.z), me.y - 2); fx.emit(mod(me.x - k * x - s * z, SIZE), g + y, mod(me.z + s * x - k * z, SIZE), s * (me.w - vz) - k * vx, vy, k * (me.w - vz) + s * vx, life, size, c, add, grav, 0.12, 0, 0, shape, stretch || 0); },
     /** Solid pieces thrown up and along. */
     chunks: function (x, y, z, cols, n, size, up) { var D = fx.D, dx = -Math.sin(me.yaw), dz = -Math.cos(me.yaw), f = me.w * 0.9; for (var i = 0; i < n; i++) { var j = D.next(), a = D.at, p = a.aP.array, v = a.aV.array, k = a.aC.array, s = a.aS.array, c = cols[i % cols.length], t = Math.random() * 2 * PI, o = rnd(2, 6 + up * 0.5), b = rnd(0.25, 1); p[j] = mod(x, SIZE) + Math.cos(t) * rnd(0.5, 3 * size); p[j + 1] = y; p[j + 2] = mod(z, SIZE) + Math.sin(t) * rnd(0.5, 3 * size); p[j + 3] = fx.t; v[j] = dx * f + Math.cos(t) * o; v[j + 1] = up * b + 6; v[j + 2] = dz * f + Math.sin(t) * o; v[j + 3] = clamp((up * b + 6) / 11 * 1.05, 0.7, 3.4); k[j] = c[0]; k[j + 1] = c[1]; k[j + 2] = c[2]; k[j + 3] = rnd(0.15, 0.5) * size; s[j] = Math.random(); s[j + 1] = Math.random(); s[j + 2] = Math.random(); s[j + 3] = rnd(2, 10); D.life[j / 4] = fx.t + v[j + 3]; } },
+    /** Somewhere else at once, without the journey. */
+    warp: function (id, x, z, yaw, v) { epic.stopAll(); epic.clearPits(); epic.beasts.clear(); if (play) play.stopRace(); land.travel(id); me.x = mod(x, SIZE); me.z = mod(z, SIZE); me.yaw = cam.yaw = yaw || 0; me.beyond = false; me.v = me.vSet = v || 0; me.w = pace(me.v); me.eta = R.push(me.v); me.factor = 1; me.boomed = me.choked = false; me.lb = me.canL = me.canE = me.holdJ = me.lean = 0; me.place = null; this_.settle(); if (id === 'lost') play.relocate(); else play.arrived(id); hud.world(); },
     inp: inp, settle: function () { mo.reset(); me.air = me.climb = me.slam = false; me.vy = me.up = 0; me.fellFrom = undefined; street(); me.y = Math.max(-0.95, land.probe(me.x, me.z, hit, false).g); cam.y = cam.py = me.y; cam.clip = 0; }, running: function () { return mode === 'run'; }, reduced: function () { return reduce; }, fxOn: fxOn, muted: function () { return !!audio('isMuted'); }, toggleMute: mute, resume: function () { pause(false); }, toggleReduce: function () { setReduce(!reduce); store.set('reduce', reduce); },
     sparkle: function (x, y, z) { var X = mod(me.x + x, SIZE), Z = mod(me.z + z, SIZE), f = me.w * 0.92, dx = -Math.sin(me.yaw) * f, dz = -Math.cos(me.yaw) * f; fx.ring(X, y, Z, 0.4, 5, 0.5, 0.5, DUST.hot[0], 1, 1, 0, 0); for (var i = 0; i < 30; i++) { var a = Math.random() * 2 * PI, s = rnd(3, 12); fx.emit(X, y, Z, Math.cos(a) * s + dx, rnd(-3, 9), Math.sin(a) * s + dz, rnd(0.4, 0.9), rnd(0.05, 0.12), i % 3 ? DUST.hot[0] : [1, 1, 1], 0.6, 8, 1, 0, 0, 1, 0.6); } },
     visit: function (at) { // from the menu: the same journey between worlds, a quick hop on this one
@@ -846,7 +850,7 @@
   var shade = new OL.Shade({ renderer: renderer, scene: scene, me: me, land: land, fx: fx, small: small });
   var lush = OL.Lush({ me: me, land: land, scene: scene }); this_.cold = lush.cold.concat(saga.cold); trek.warm(true); later(function () { trek.warm(false); }, 250);
   land.globe.runner = me; epic = this_.epic = OL.Epic(this_);
-  var weather = this_.storm = OL.Storm(this_), react = this_.react = OL.React(this_), aura = this_.aura = OL.Aura(this_), power = this_.power = OL.Power(this_), life = this_.life = OL.Life(this_); this_.cold = this_.cold.concat(weather.cold, aura.cold, power.cold, life.cold);
+  var weather = this_.storm = OL.Storm(this_), react = this_.react = OL.React(this_), aura = this_.aura = OL.Aura(this_), power = this_.power = OL.Power(this_), life = this_.life = OL.Life(this_); lost = this_.lost = OL.Lost(this_); later(function () { lost.prepare(); }, 1500); this_.cold = this_.cold.concat(weather.cold, aura.cold, power.cold, life.cold, lost.cold);
   mo = this_.mo = OL.Momentum(this_, { star: function () { return epic.star.grab(); }, launch: launch, touchdown: touchdown, gravity: gravity, pace: pace, SIZE: SIZE }); this_.keyFor = keyFor; this_.rekey = rekey; this_.capture = capture; this_.showInputs = showInputs;
   play = OL.Play(this_); drill = this_.drill = OL.Practice(this_); rekey(); showInputs();
   warm();
@@ -854,8 +858,8 @@
   requestAnimationFrame(loop);
 
   OL.debug = {
-    play: play, epic: epic, shade: shade, camera: camera, mo: mo, drill: drill, keyFor: keyFor, showInputs: showInputs, life: life, aura: aura, power: power, fxOn: fxOn, storm: weather, react: react, trek: trek, saga: saga, intro: intro, depart: depart, whirl: whirl, me: me, cam: cam, land: land, fx: fx, runner: runner, inp: inp,
-    hold: function (on) { held = !!on; prev = 0; if (held) { pr = maxPR; resize(); } }, start: function () { if (mode === 'menu') begin(); }, bot: function (fn) { bot = fn; },
+    play: play, epic: epic, lost: lost, shade: shade, camera: camera, mo: mo, drill: drill, keyFor: keyFor, showInputs: showInputs, life: life, aura: aura, power: power, fxOn: fxOn, storm: weather, react: react, trek: trek, saga: saga, intro: intro, depart: depart, whirl: whirl, me: me, cam: cam, land: land, fx: fx, runner: runner, inp: inp,
+    hold: function (on) { held = !!on; prev = 0; if (held) { pr = maxPR; resize(); } }, start: function (all) { if (mode === 'menu') (all ? enter : begin)(); }, bot: function (fn) { bot = fn; },
     sim: function (sec, each, dt) { dt = dt || 1 / 60; for (var n = Math.round(sec / dt); n > 0; n--) { if (each && each() === false) return false; frame(dt, false); } return true; },
     step: function (sec, dt) { dt = dt || 1 / 60; for (var n = Math.max(1, Math.round(sec / dt)); n > 0; n--) frame(dt, n * dt < 1.5); }, // the last stretch is drawn in full: particles only reach the graphics card on drawn frames
     put: function (x, z, yaw, v) { this.start(); mo.reset(); me.x = mod(x, SIZE); me.z = mod(z, SIZE); me.air = me.climb = false; me.vy = 0; me.up = 0; me.y = Math.max(0, land.probe(x, z, hit, v > 3200).g); me.yaw = cam.yaw = yaw; cam.y = me.y; cam.clip = 0; me.v = v || 0; me.w = pace(me.v); me.beyond = v > C; me.eta = v < C ? R.push(v || 0) : 0; me.vSet = me.v; me.factor = me.beyond ? 1 : R.factor(me.eta); me.boomed = me.choked = !!land.def.sound && v > land.def.sound; me.lb = me.canL = me.canE = 0; me.foot = false; fx.beyond = me.beyond ? 1 : 0; me.fellFrom = undefined; if (me.star) epic.star.letGo(); epic.sync(); },
