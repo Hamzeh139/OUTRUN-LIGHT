@@ -167,3 +167,17 @@ test('landing, flying, dates and the camera', options, () => {
     check(tried > 10 && low <= tried * 0.1 && far <= tried * 0.1, 'on slopes: ' + low + ' out of the picture, ' + far + ' far away, of ' + tried);
   });
 });
+
+test('the camera never goes under the sea', options, () => {
+  runPage((d, check) => {
+    const me = d.me, L = d.land, E = d.epic, drive = keys => d.bot(i => Object.assign(i, {x:0, z:0, go:false, focus:false, brake:false, jumpHeld:false}, keys));
+    let cam = null; const look = THREE.Object3D.prototype.lookAt; THREE.Object3D.prototype.lookAt = function (...q) { if (this.isPerspectiveCamera) cam = this; return look.apply(this, q); };
+    d.start(); d.depart('globe', {x:0, z:0, yaw:0, lat:30, lon:-40, name:'sea'}); d.sim(6); check(L.id === 'globe' && me.water, 'on the Atlantic');
+    const lowest = sec => { let low = 1e9; d.sim(sec, () => { low = Math.min(low, cam.position.y); }); return low; };
+    // Escape speed looks up at the runner from below
+    drive({z:1, go:true}); d.put(me.x, me.z, 0, 38500); E.sync(); let n = 0, low = 1e9; while (!(me.v > 40400 && E.busy > 2) && n++ < 900) { d.sim(1 / 60); low = Math.min(low, cam.position.y); } check(me.v > 40270 && E.busy > 2, 'escape speed strikes: ' + me.v + ' ' + E.busy);
+    low = Math.min(low, lowest(3)); check(low > 0, 'above the sea at escape speed: ' + low.toFixed(2));
+    // Looking up by hand, standing still and running
+    for (const v of [0, 300, 5000]) { drive({}); d.put(me.x, me.z, 0, v); for (let i = 0; i < 30; i++) { d.cam.pitch = -0.7; d.cam.look = 1; d.sim(1 / 60); low = Math.min(low, cam.position.y); } check(low > 0, 'above the sea at ' + v + ' km/h: ' + low.toFixed(2)); }
+  });
+});
